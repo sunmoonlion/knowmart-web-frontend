@@ -373,15 +373,20 @@ export const formalSummonReturnUrl = async (
   csrfToken: string,
   id: string,
   origin: { app: string; ref: string | null },
-): Promise<string> =>
-  (
+  variantListingId?: string | null,
+): Promise<string> => {
+  const payload: Record<string, string> = { from: origin.app }
+  if (origin.ref !== null) payload.ref = origin.ref
+  if (variantListingId) payload.variant_listing_id = variantListingId
+  return (
     await send(
       summonReturnSchema,
       `/formal-methods/listings/${seg(id)}/summon-return`,
       csrfToken,
-      origin.ref === null ? { from: origin.app } : { from: origin.app, ref: origin.ref },
+      payload,
     )
   ).return_url
+}
 export const classifyMethod = (csrfToken: string, id: string, code: string) =>
   send(
     z.object({ code: z.string() }),

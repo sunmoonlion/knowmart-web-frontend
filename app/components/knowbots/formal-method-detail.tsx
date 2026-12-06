@@ -34,6 +34,7 @@ export function FormalMethodDetail({ listingId, csrfToken, account }: Props) {
   const search = useSearchParams()
   const queryClient = useQueryClient()
   const [tab, setTab] = useState<Tab>('canDo')
+  const [selectedIntakeIdx, setSelectedIntakeIdx] = useState(0)
   const [failed, setFailed] = useState<string | null>(null)
   const demandId = search.get('demand') ?? undefined
 
@@ -44,9 +45,21 @@ export function FormalMethodDetail({ listingId, csrfToken, account }: Props) {
   const origin = useCrossAppOrigin()
   const summoning = origin.data?.return_url ? origin.data : null
 
+  const item: Detail | undefined = detail.data
+  const intakeModes = item?.public_contract.intake_modes ?? []
+  const activeMode =
+    intakeModes.length > 0
+      ? (intakeModes[Math.min(selectedIntakeIdx, intakeModes.length - 1)] ?? null)
+      : null
+
   const summon = useMutation({
     mutationFn: () =>
-      formalSummonReturnUrl(csrfToken, listingId, { app: summoning!.app, ref: summoning!.ref }),
+      formalSummonReturnUrl(
+        csrfToken,
+        listingId,
+        { app: summoning!.app, ref: summoning!.ref },
+        activeMode?.listing_id ?? null,
+      ),
     onSuccess: (url) => leaveTo(url),
     onError: () => setFailed(t('summonFailed')),
   })
@@ -66,8 +79,11 @@ export function FormalMethodDetail({ listingId, csrfToken, account }: Props) {
   const date = (value: string) =>
     value ? format.dateTime(new Date(value), { dateStyle: 'medium' }) : '—'
 
-  const item: Detail | undefined = detail.data
-  const formalParam = item ? `${item.reference.method_id}@${item.reference.version}` : ''
+  const formalParam = activeMode
+    ? `${activeMode.reference.method_id}@${activeMode.reference.version}`
+    : item
+      ? `${item.reference.method_id}@${item.reference.version}`
+      : ''
   const ready = Boolean(item && (item.owned || item.acquired))
 
   return (
@@ -141,7 +157,7 @@ export function FormalMethodDetail({ listingId, csrfToken, account }: Props) {
                 </div>
               </div>
               <div className="flex flex-wrap items-start gap-2">
-                {summoning && item.method_kind === 'expert' ? (
+                {summoning && item.summonable ? (
                   <Button
                     disabled={summon.isPending}
                     onClick={() => {
@@ -153,7 +169,7 @@ export function FormalMethodDetail({ listingId, csrfToken, account }: Props) {
                   </Button>
                 ) : ready ? (
                   <>
-                    {item.method_kind === 'expert' ? (
+                    {item.method_kind === 'expert' || activeMode ? (
                       <CrossAppLink
                         to="knowbench.summonFormal"
                         values={{ mode: 'expert', formal_method: formalParam }}
@@ -198,6 +214,44 @@ export function FormalMethodDetail({ listingId, csrfToken, account }: Props) {
                 </p>
               ) : null}
             </section>
+
+            {intakeModes.length > 0 ? (
+              <section
+                aria-label={t('formalContract.intakeModes')}
+                className="bg-muted/30 space-y-2 rounded-lg border p-4 text-sm"
+              >
+                <p className="font-semibold">{t('formalContract.intakeModes')}</p>
+                <div className="flex flex-wrap gap-2">
+                  {intakeModes.map((mode, idx) => {
+                    const selected = activeMode?.reference.method_id === mode.reference.method_id
+                    return (
+                      <button
+                        key={`${mode.reference.method_id}-${mode.reference.version}`}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setSelectedIntakeIdx(idx)}
+                        className={cn(
+                          'rounded-md border px-3 py-1.5 text-left text-xs transition-colors',
+                          selected
+                            ? 'border-primary bg-background font-semibold shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        <span>{mode.label}</span>
+                        <span className="text-muted-foreground ml-1.5">
+                          ({t(`formalContract.variantKind.${mode.variant_kind}`)})
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+                {activeMode?.applies_when.length ? (
+                  <p className="text-muted-foreground text-xs">
+                    {t('formalContract.appliesWhen')}：{activeMode.applies_when.join('；')}
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
 
             <div role="tablist" className="flex flex-wrap gap-1 border-b">
               {(['canDo', 'inputs', 'delivers', 'versions', 'publisher'] as const).map((key) => (
@@ -261,11 +315,15 @@ export function FormalMethodDetail({ listingId, csrfToken, account }: Props) {
                 <div className="space-y-4">
                   <div>
                     <h2 className="mb-2 font-semibold">{t('formalContract.publicInputs')}</h2>
-                    {item.public_contract.public_inputs.length === 0 ? (
+                    {(activeMode ? activeMode.public_inputs : item.public_contract.public_inputs)
+                      .length === 0 ? (
                       <p className="text-muted-foreground">{t('formalContract.noInputs')}</p>
                     ) : (
                       <ul className="divide-y rounded-lg border">
-                        {item.public_contract.public_inputs.map((slot) => (
+                        {(activeMode
+                          ? activeMode.public_inputs
+                          : item.public_contract.public_inputs
+                        ).map((slot) => (
                           <li key={slot.name} className="space-y-1 px-4 py-3">
                             <p className="flex flex-wrap items-center gap-2 font-medium">
                               <span>{slot.name}</span>

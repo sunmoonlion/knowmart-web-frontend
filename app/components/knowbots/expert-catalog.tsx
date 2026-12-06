@@ -253,7 +253,7 @@ export function ExpertCatalog({ csrfToken, account }: Props) {
 
         <main className="min-w-0 flex-1 space-y-4 p-6">
           <h1 className="sr-only">{t('title')}</h1>
-          {summoning && filters.kind === 'expert' ? (
+          {summoning ? (
             <p className="bg-muted rounded-md px-3 py-2 text-sm">{t('fromWorkbench')}</p>
           ) : null}
           {failed ? (
@@ -338,7 +338,10 @@ export function ExpertCatalog({ csrfToken, account }: Props) {
                       <FormalMethodCard
                         item={item}
                         href={`/${locale}/knowbots/formal/${item.listing_id}${detailQuery.size ? `?${detailQuery}` : ''}`}
-                        summoning={summoning !== null && item.method_kind === 'expert'}
+                        summoning={
+                          summoning !== null &&
+                          Boolean(item.summonable ?? item.method_kind === 'expert')
+                        }
                         busy={summonFormal.isPending || acquireFormal.isPending}
                         onSummon={() => {
                           setFailed(null)
@@ -458,8 +461,12 @@ function FormalMethodCard({
   const returns = item.public_contract?.what_to_return ?? []
   const inputsCount = item.public_contract?.public_inputs.length ?? 0
   const v0Count = item.public_contract?.v0_check_kinds.length ?? 0
+  const intakeModes = item.public_contract?.intake_modes ?? []
   const ready = Boolean(item.owned || item.acquired)
-  const formalParam = `${item.reference.method_id}@${item.reference.version}`
+  const firstMode = intakeModes[0]
+  const formalParam = firstMode
+    ? `${firstMode.reference.method_id}@${firstMode.reference.version}`
+    : `${item.reference.method_id}@${item.reference.version}`
 
   return (
     <article className="hover:border-primary/60 relative flex h-full flex-col gap-2 rounded-lg border p-4">
@@ -485,6 +492,11 @@ function FormalMethodCard({
         ) : null}
         {v0Count > 0 ? (
           <span className="text-muted-foreground">{t('v0Count', { count: v0Count })}</span>
+        ) : null}
+        {intakeModes.length > 0 ? (
+          <span className="text-muted-foreground">
+            {t('intakeModesCount', { count: intakeModes.length })}
+          </span>
         ) : null}
       </div>
       <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs tabular-nums">
@@ -515,16 +527,27 @@ function FormalMethodCard({
               </Button>
             )
           ) : ready ? (
-            <CrossAppLink
-              to="knowlab.methods"
-              values={{
-                method_id: item.reference.method_id,
-                version: String(item.reference.version),
-              }}
-              className="text-primary text-sm underline-offset-4 hover:underline"
-            >
-              {t('useInKnowlab')}
-            </CrossAppLink>
+            <>
+              {firstMode ? (
+                <CrossAppLink
+                  to="knowbench.summonFormal"
+                  values={{ mode: 'expert', formal_method: formalParam }}
+                  className="text-primary text-sm underline-offset-4 hover:underline"
+                >
+                  {t('goWorkbench')}
+                </CrossAppLink>
+              ) : null}
+              <CrossAppLink
+                to="knowlab.methods"
+                values={{
+                  method_id: item.reference.method_id,
+                  version: String(item.reference.version),
+                }}
+                className="text-primary text-sm underline-offset-4 hover:underline"
+              >
+                {t('useInKnowlab')}
+              </CrossAppLink>
+            </>
           ) : (
             <Button size="sm" variant="outline" disabled={busy} onClick={onAcquire}>
               {t('acquireTool')}

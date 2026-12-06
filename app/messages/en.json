@@ -150,6 +150,7 @@
     "useInWorkbench": "Open in workbench",
     "inputsCount": "{count} input(s)",
     "v0Count": "{count} deterministic check(s)",
+    "intakeModesCount": "{count} intake mode(s)",
     "formalTabs": {
       "canDo": "Capabilities & Boundaries",
       "inputs": "Inputs & Permissions",
@@ -169,7 +170,12 @@
       "perActionApproval": "{count} external write/send action(s) require per-action approval",
       "whatToReturn": "Public return view (what_to_return)",
       "blindReview": "Isolated blind review",
-      "switchVersion": "Open this version"
+      "switchVersion": "Open this version",
+      "intakeModes": "Invocation intake modes",
+      "variantKind": {
+        "direct": "Direct input",
+        "supply": "Auto-supply"
+      }
     },
     "goWorkbench": "Use it in the workbench",
     "total": "{count} results",

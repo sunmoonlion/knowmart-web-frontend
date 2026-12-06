@@ -75,6 +75,25 @@ const publicAccessSummarySchema = z
   })
   .loose()
 
+const publicIntakeModeSchema = z
+  .object({
+    listing_id: z.uuid().nullish(),
+    reference: z.object({
+      method_id: z.uuid(),
+      version: z.number().int().positive(),
+      digest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+    }),
+    variant_kind: z.enum(['direct', 'supply']),
+    label: z.string(),
+    applies_when: z.array(z.string()).default([]),
+    public_inputs: z.array(publicSlotSummarySchema).default([]),
+    access_summary: z.array(publicAccessSummarySchema).default([]),
+    per_action_approval_count: z.number().int().nonnegative().default(0),
+  })
+  .loose()
+
+export type PublicIntakeMode = z.infer<typeof publicIntakeModeSchema>
+
 const catalogMethod = z
   .object({
     listing_id: z.uuid(),
@@ -91,6 +110,7 @@ const catalogMethod = z
     scope: z.enum(['self', 'public']).optional(),
     owned: z.boolean().optional(),
     acquired: z.boolean().optional(),
+    summonable: z.boolean().optional(),
     price: z.string().nullable().optional(),
     shop: z.object({ shop_id: z.string(), name: z.string() }).nullable().optional(),
     public_contract: z
@@ -100,6 +120,7 @@ const catalogMethod = z
         v0_check_kinds: z.array(z.string()).default([]),
         has_blind_review: z.boolean().default(false),
         per_action_approval_count: z.number().int().nonnegative().default(0),
+        intake_modes: z.array(publicIntakeModeSchema).default([]),
       })
       .loose()
       .optional(),
@@ -147,6 +168,7 @@ export const formalDetailSchema = z
             has_blind_review: z.boolean(),
             per_action_approval_count: z.number().int().nonnegative(),
             domain_tags: z.array(z.string()).default([]),
+            intake_modes: z.array(publicIntakeModeSchema).default([]),
           })
           .loose(),
         versions: z.array(

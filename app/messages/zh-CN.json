@@ -150,6 +150,7 @@
     "useInWorkbench": "去工作台查看",
     "inputsCount": "输入 {count} 项",
     "v0Count": "确定性核验 {count} 项",
+    "intakeModesCount": "入口 {count} 种",
     "formalTabs": {
       "canDo": "能做什么",
       "inputs": "输入与所需授权",
@@ -169,7 +170,12 @@
       "perActionApproval": "含 {count} 项外部写/发操作，执行时逐次弹窗确认",
       "whatToReturn": "对外返回视图（what_to_return）",
       "blindReview": "含独立盲审复核",
-      "switchVersion": "查看此版"
+      "switchVersion": "查看此版",
+      "intakeModes": "调用入口形态（选择传入方式）",
+      "variantKind": {
+        "direct": "直接传入",
+        "supply": "自动取数"
+      }
     },
     "goWorkbench": "去工作台请",
     "total": "共 {count} 项",
