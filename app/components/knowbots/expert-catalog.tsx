@@ -7,7 +7,6 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useState, useSyncExternalStore } from 'react'
 
-import { DemoExpertGallery } from '@/components/knowbots/demo-expert-gallery'
 import { CrossAppLink } from '@/components/common/cross-app-link'
 import { MarketHeader } from '@/components/market/market-shell'
 import { Price, ShopLink } from '@/components/market/parts'
@@ -377,9 +376,6 @@ export function ExpertCatalog({ csrfToken, account }: Props) {
               />
             </>
           )}
-          {list.isSuccess && filters.kind === 'expert' ? (
-            <DemoExpertGallery filters={filters} />
-          ) : null}
         </main>
       </div>
     </div>

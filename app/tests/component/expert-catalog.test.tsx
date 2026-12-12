@@ -124,6 +124,7 @@ describe('专家目录首页', () => {
   it('页头一级类目、左侧二级类目、卡片；不贴自用或公开的标签', async () => {
     page(<ExpertCatalog csrfToken={CSRF} account={<span>当前用户：sig-am</span>} />)
     const card = (await screen.findByText('财务分析与预测')).closest('article')!
+    expect(screen.getAllByRole('article')).toHaveLength(list.items.length)
     expect(within(card).getByText(/证券 \/ 期货投资咨询 · 第 1 版/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '金融' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /证券 \/ 期货投资咨询\s*1/ })).toBeInTheDocument()
@@ -183,14 +184,16 @@ describe('专家目录首页', () => {
     expect(summonReturnUrl).toHaveBeenCalledWith(ID, '1', { app: 'knowbench', ref: 'expert' }, CSRF)
   })
 
-  it('一个专家都没有：说去 knowlab 做；筛选后没有：说没有符合条件的', async () => {
+  it.each([
+    ['', messages.experts.empty],
+    ['q=杜邦', messages.experts.noMatch],
+    ['updated=7d', messages.experts.noMatch],
+  ])('目录没有返回条目时只显示相应的空状态（%s）', async (query, message) => {
+    nav.search = query
     vi.mocked(fetchExperts).mockResolvedValue({ ...list, items: [], total: 0, categories: [] })
-    const view = page(<ExpertCatalog csrfToken={CSRF} account={null} />)
-    expect(await screen.findByText(messages.experts.empty)).toBeInTheDocument()
-    view.unmount()
-    nav.search = 'updated=7d'
     page(<ExpertCatalog csrfToken={CSRF} account={null} />)
-    expect(await screen.findByText(messages.experts.noMatch)).toBeInTheDocument()
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.queryAllByRole('article')).toHaveLength(0)
   })
 
   it('左侧类目能收起，再展开', async () => {
@@ -200,72 +203,6 @@ describe('专家目录首页', () => {
     expect(screen.queryByRole('button', { name: /证券 \/ 期货投资咨询\s*1/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '展开类目' }))
     expect(screen.getByRole('button', { name: /证券 \/ 期货投资咨询\s*1/ })).toBeInTheDocument()
-  })
-
-  it('展示 20 个财务与估值专家演示占位卡片，点击可查看能力说明模态框', async () => {
-    page(<ExpertCatalog csrfToken={CSRF} account={null} />)
-    await screen.findByText('财务分析与预测')
-    // 验证占位卡片出现在页面中
-    expect(screen.getByText('M01 财务三表标准化重构专家')).toBeInTheDocument()
-    expect(screen.getByText('M04 杜邦五步连乘归因分解专家')).toBeInTheDocument()
-    expect(screen.getByText('M14 自由现金流折现(DCF)绝对估值专家')).toBeInTheDocument()
-    expect(screen.getByText('M20 研报级财务底稿与成稿编排专家')).toBeInTheDocument()
-
-    // 共有 20 个演示占位标签
-    const demoBadges = screen.getAllByText('演示占位')
-    expect(demoBadges).toHaveLength(20)
-
-    // 点击其中一个演示占位卡片，弹出模态说明框
-    fireEvent.click(screen.getByRole('button', { name: 'M04 杜邦五步连乘归因分解专家' }))
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByRole('dialog', { name: 'M04 杜邦五步连乘归因分解专家' })).toBeInTheDocument()
-    expect(summonReturnUrl).not.toHaveBeenCalled()
-    expect(fetchExpert).not.toHaveBeenCalled()
-    expect(fetchExperts).toHaveBeenCalledTimes(1)
-    expect(leaveTo).not.toHaveBeenCalled()
-    expect(screen.getByText(/五因子连乘体系深入剖析/)).toBeInTheDocument()
-
-    // 点击确定关闭
-    fireEvent.click(screen.getByRole('button', { name: '关闭' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  })
-  it('只命中占位的搜索仍展示结果，且不虚增真实专家数量', async () => {
-    nav.search = 'q=杜邦'
-    vi.mocked(fetchExperts).mockResolvedValue({ ...list, items: [], total: 0 })
-    page(<ExpertCatalog csrfToken={CSRF} account={null} />)
-    expect(await screen.findByText('M04 杜邦五步连乘归因分解专家')).toBeInTheDocument()
-    expect(screen.queryByText('M14 自由现金流折现(DCF)绝对估值专家')).toBeNull()
-    expect(screen.getByText(/仅展示方法方向，暂不可委托/)).toBeInTheDocument()
-  })
-
-  it.each(['page=2', 'updated=7d', 'category=education'])(
-    '占位不混入分页、发布日期或无关分类：%s',
-    async (query) => {
-      nav.search = query
-      page(<ExpertCatalog csrfToken={CSRF} account={null} />)
-      await screen.findByText('财务分析与预测')
-      expect(screen.queryByText('演示占位')).toBeNull()
-    },
-  )
-
-  it('真实金融二级类目可见占位；工作台入口不能委托占位；Escape 可关闭', async () => {
-    nav.search = 'category=finance.securities_advisory&from=knowbench&ref=expert'
-    origin.data = { app: 'knowbench', ref: 'expert', return_url: 'https://knowbench.example' }
-    page(<ExpertCatalog csrfToken={CSRF} account={null} />)
-    const trigger = await screen.findByRole('button', { name: 'M04 杜邦五步连乘归因分解专家' })
-    const card = trigger.closest('article')!
-    expect(within(card).queryByRole('link')).toBeNull()
-    expect(within(card).queryByRole('button', { name: '请这位' })).toBeNull()
-    trigger.focus()
-    fireEvent.click(trigger)
-    const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByText('此卡片仅用于展示，尚未开放委托。')).toBeInTheDocument()
-    fireEvent.keyDown(dialog, { key: 'Escape' })
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    await waitFor(() => expect(trigger).toHaveFocus())
-    expect(summonReturnUrl).not.toHaveBeenCalled()
-    expect(fetchExpert).not.toHaveBeenCalled()
-    expect(fetchExperts).toHaveBeenCalledTimes(1)
   })
 })
 
