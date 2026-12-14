@@ -10,16 +10,12 @@ describe('PublicHome', () => {
         title="Platform home"
         description="Neutral template content"
         loginLabel="Sign in"
-        workspaceLabel="Open workspace"
       />,
     )
 
     expect(screen.getByRole('heading', { name: 'Platform home' })).toBeVisible()
     expect(screen.getByRole('navigation', { name: 'Platform home' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/en/login')
-    expect(screen.getByRole('link', { name: 'Open workspace' })).toHaveAttribute(
-      'href',
-      '/en/dashboard',
-    )
+    expect(screen.getAllByRole('link')).toHaveLength(1)
   })
 })

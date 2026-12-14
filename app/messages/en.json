@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "SunmoonAI Web",
-    "description": "A production-oriented Next.js frontend paired with a dedicated Nest Web Backend.",
+    "title": "KnowMart",
+    "description": "Find shops, methods and knowledge, or publish a request.",
     "loginTitle": "Sign in",
     "workspaceTitle": "Workspace"
   },
@@ -17,10 +17,9 @@
     "back": "Back"
   },
   "public": {
-    "title": "A dependable foundation for product web applications",
-    "description": "Public content, authenticated workspaces, API access and live interactions use explicit rendering, security and ownership boundaries.",
-    "login": "Sign in",
-    "workspace": "Open workspace"
+    "title": "KnowMart",
+    "description": "Find shops, methods and knowledge, or publish a request.",
+    "login": "Sign in"
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -46,17 +45,15 @@
     "loginTitle": "Welcome back",
     "loginSubtitle": "You will be redirected to the identity provider to sign in.",
     "loginCasdoorHint": "An existing single sign-on session opens this site automatically. Admin and regular user accounts are separate.",
-    "continueToDashboard": "Already signed in to this site? Go to dashboard",
+    "continueToMarket": "Already signed in? Open the market",
     "errorAuthFailed": "Sign-in could not finish. Try again or contact your administrator if it persists.",
     "errorNoCode": "No authorization code was returned. Click Login again from this page.",
     "errorOAuthGeneric": "Authorization was denied or cancelled. Please try again.",
-    "dashboardWelcome": "Welcome to knowmart.",
     "signedInAs": "Signed in as {name}",
     "signupSuccessHint": "Sign-up succeeded. Click Login below to enter this app."
   },
   "nav": {
     "home": "Home",
-    "dashboard": "Dashboard",
     "settings": "Settings",
     "knowbots": "Experts"
   },
@@ -169,6 +166,8 @@
       "envelopeApproval": "Envelope authorization: single upfront confirmation without per-step popups",
       "perActionApproval": "{count} external write/send action(s) require per-action approval",
       "whatToReturn": "Public return view (what_to_return)",
+      "independentReview": "Independent review",
+      "familyReview": "Independent review by a different model family",
       "blindReview": "Isolated blind review",
       "switchVersion": "Open this version",
       "intakeModes": "Invocation intake modes",

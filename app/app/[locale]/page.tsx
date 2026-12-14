@@ -22,7 +22,6 @@ export default async function LocaleHomePage({ params }: { params: Promise<{ loc
       title={t('title')}
       description={t('description')}
       loginLabel={t('login')}
-      workspaceLabel={t('workspace')}
     />
   )
 }

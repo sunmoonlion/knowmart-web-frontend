@@ -166,6 +166,7 @@ export const formalDetailSchema = z
             access_summary: z.array(publicAccessSummarySchema),
             v0_check_kinds: z.array(z.string()),
             has_blind_review: z.boolean(),
+            review_requirement: z.enum(['isolated_reviewer', 'different_model_family']).optional(),
             per_action_approval_count: z.number().int().nonnegative(),
             domain_tags: z.array(z.string()).default([]),
             intake_modes: z.array(publicIntakeModeSchema).default([]),

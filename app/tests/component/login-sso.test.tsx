@@ -36,17 +36,17 @@ describe('automatic web SSO entry', () => {
     },
   )
 
-  it('uses the dashboard when no destination was provided', async () => {
+  it('opens the market when no destination was provided', async () => {
     await expect(login()).rejects.toThrow(
-      'redirect:/api/auth/web/login?return_to=%2Fzh-CN%2Fdashboard',
+      'redirect:/api/auth/web/login?return_to=%2Fzh-CN',
     )
   })
 
-  it.each(['https://other.test/path', '//other.test/path', '/zh-CN/login', '/en/dashboard'])(
+  it.each(['https://other.test/path', '//other.test/path', '/zh-CN/login', '/en/dashboard', '/zh-CN/dashboard'])(
     'rejects unsafe or recursive destinations: %s',
     async (next) => {
       await expect(login({ next })).rejects.toThrow(
-        'redirect:/api/auth/web/login?return_to=%2Fzh-CN%2Fdashboard',
+        'redirect:/api/auth/web/login?return_to=%2Fzh-CN',
       )
     },
   )
@@ -67,7 +67,7 @@ describe('automatic web SSO entry', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('errorIdentityUnavailable')
     expect(screen.getByRole('link', { name: 'login' })).toHaveAttribute(
       'href',
-      '/api/auth/web/login?return_to=%2Fzh-CN%2Fdashboard',
+      '/api/auth/web/login?return_to=%2Fzh-CN',
     )
   })
 

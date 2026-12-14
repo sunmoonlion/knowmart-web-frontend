@@ -5,9 +5,8 @@
   "signed_in": true,
   "user": { "display_name": "样例用户" },
   "pages": [
-    { "title": "公开首页", "path": "/zh-CN" },
-    { "title": "登录页", "path": "/zh-CN/login" },
-    { "title": "仪表盘", "path": "/zh-CN/dashboard" }
+    { "title": "搜寻小店", "path": "/zh-CN" },
+    { "title": "登录页", "path": "/zh-CN/login" }
   ],
   "responses": [],
   "streams": []

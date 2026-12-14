@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "SunmoonAI Web",
-    "description": "与专属 Nest Web Backend 配对的生产级 Next.js 前端底座。",
+    "title": "KnowMart",
+    "description": "搜寻小店、方法和知识，或发布需求。",
     "loginTitle": "登录",
     "workspaceTitle": "工作区"
   },
@@ -17,10 +17,9 @@
     "back": "返回"
   },
   "public": {
-    "title": "面向产品 Web 应用的可靠通用底座",
-    "description": "公开内容、受权工作区、API 访问和实时交互都采用明确的渲染、安全与数据归属边界。",
-    "login": "登录",
-    "workspace": "进入工作区"
+    "title": "KnowMart",
+    "description": "搜寻小店、方法和知识，或发布需求。",
+    "login": "登录"
   },
   "errors": {
     "notFoundTitle": "页面不存在",
@@ -46,17 +45,15 @@
     "loginTitle": "欢迎回来",
     "loginSubtitle": "点击下方按钮将前往统一身份服务完成登录。",
     "loginCasdoorHint": "已有统一登录状态时会自动进入本站；管理后台账号与普通用户账号分别使用。",
-    "continueToDashboard": "已有本站登录态？尝试进入控制台",
+    "continueToMarket": "已登录？进入市场",
     "errorAuthFailed": "登录未完成，请重试；如果仍然失败，请联系管理员。",
     "errorNoCode": "未收到授权码，请从本页重新点击登录。",
     "errorOAuthGeneric": "授权被拒绝或已取消，请重试。",
-    "dashboardWelcome": "欢迎使用 knowmart 应用",
     "signedInAs": "当前用户：{name}",
     "signupSuccessHint": "注册成功。请使用刚才的账号点击下方「登录」进入本站。"
   },
   "nav": {
     "home": "首页",
-    "dashboard": "控制台",
     "settings": "设置",
     "knowbots": "专家"
   },
@@ -169,6 +166,8 @@
       "envelopeApproval": "包络一次预授权：准备页确认后运行期免连环弹窗",
       "perActionApproval": "含 {count} 项外部写/发操作，执行时逐次弹窗确认",
       "whatToReturn": "对外返回视图（what_to_return）",
+      "independentReview": "独立复核",
+      "familyReview": "由不同模型家族独立复核",
       "blindReview": "含独立盲审复核",
       "switchVersion": "查看此版",
       "intakeModes": "调用入口形态（选择传入方式）",

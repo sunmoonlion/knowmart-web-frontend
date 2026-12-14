@@ -19,14 +19,32 @@ test('public route is rendered and indexable', async ({ page }) => {
   expect(response?.status()).toBe(200)
   await expect(
     page.getByRole('heading', {
-      name: 'A dependable foundation for product web applications',
+      name: 'KnowMart',
     }),
   ).toBeVisible()
   await expect(page.locator('[data-route-class="public-content"]')).toBeVisible()
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
 })
 
-test('anonymous workspace request is redirected by the SSR authorization boundary', async ({
+test('普通中文登录回到搜寻小店，跳过旧控制台', async ({ page, context }) => {
+  await page.route('**/api/auth/web/login?**', (route) =>
+    route.fulfill({ contentType: 'text/plain', body: 'SSO authorization started' }),
+  )
+  await page.goto('/zh-CN/login')
+  await expect(page).toHaveURL(/\/api\/auth\/web\/login\?return_to=%2Fzh-CN$/)
+  const target = new URL(page.url()).searchParams.get('return_to')
+  await context.addCookies([
+    { name: 'sunmoonai_knowmart_web_sid', value: 'e2e-session', url: page.url().split('/api/')[0] },
+  ])
+  for (const path of [target!, '/zh-CN/login', '/zh-CN/dashboard']) {
+    await page.goto(path)
+    await expect(page).toHaveURL(/\/zh-CN$/)
+    await expect(page.getByRole('link', { name: '搜寻小店' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByText('欢迎使用 knowmart 应用')).toHaveCount(0)
+  }
+})
+
+test('anonymous former dashboard request is redirected by the SSR authorization boundary', async ({
   page,
 }) => {
   // Stop at the provider entry: this test covers the real SSR redirect chain,
@@ -36,12 +54,12 @@ test('anonymous workspace request is redirected by the SSR authorization boundar
   )
   await page.goto('/en/dashboard')
 
-  await expect(page).toHaveURL(/\/api\/auth\/web\/login\?return_to=%2Fen%2Fdashboard$/)
+  await expect(page).toHaveURL(/\/api\/auth\/web\/login\?return_to=%2Fen$/)
   await expect(page.getByText('SSO authorization started')).toBeVisible()
   await expect(page.locator('[data-route-class="login"]')).toHaveCount(0)
 })
 
-test('workspace route renders only after the paired backend validates its opaque session', async ({
+test('signed-in dashboard bookmarks open the shop list', async ({
   context,
   page,
 }) => {
@@ -59,9 +77,10 @@ test('workspace route renders only after the paired backend validates its opaque
 
   expect(response?.status()).toBe(200)
   expect(response?.headers()['cache-control']).toContain('no-store')
-  await expect(page.locator('[data-route-class="authenticated-workspace"]')).toBeVisible()
+  await expect(page).toHaveURL(/\/en$/)
+  await expect(page.getByRole('link', { name: 'Search shops' })).toBeVisible()
   await expect(page.getByText('Signed in as Paired E2E User')).toBeVisible()
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
+  await expect(page.getByText('Welcome to knowmart.')).toHaveCount(0)
 })
 
 test('paired unified Backend contract streams, cites, reconciles and accepts HITL', async ({
@@ -79,7 +98,7 @@ test('paired unified Backend contract streams, cites, reconciles and accepts HIT
       sameSite: 'Lax',
     },
   ])
-  await page.goto('/en/dashboard')
+  await page.goto('/en/toolkit')
 
   await expect(page.getByText('A streamed FastAPI response fragment.')).toBeVisible()
   const source = page.getByRole('link', { name: 'FastAPI authorized reference' })

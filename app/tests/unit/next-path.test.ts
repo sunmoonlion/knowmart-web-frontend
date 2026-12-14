@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { loginPath, nextPath } from '@/lib/auth/next-path'
 
 describe('登录之后回到哪', () => {
-  const fallback = '/zh-CN/dashboard'
+  const fallback = '/zh-CN'
   it('本站、本语言下的路径：原样回去，参数还在', () => {
     expect(nextPath('zh-CN', '/zh-CN/requests/new?code=600585&from=knowbench', fallback)).toBe(
       '/zh-CN/requests/new?code=600585&from=knowbench',

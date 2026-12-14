@@ -384,6 +384,15 @@ export function FormalMethodDetail({ listingId, csrfToken, account }: Props) {
                         V0 · {kind}
                       </Badge>
                     ))}
+                    {item.public_contract.review_requirement && (
+                      <Badge>
+                        {t(
+                          item.public_contract.review_requirement === 'different_model_family'
+                            ? 'formalContract.familyReview'
+                            : 'formalContract.independentReview',
+                        )}
+                      </Badge>
+                    )}
                     {item.public_contract.has_blind_review ? (
                       <Badge tone="ok">{t('formalContract.blindReview')}</Badge>
                     ) : null}
