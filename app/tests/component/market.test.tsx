@@ -10,6 +10,7 @@ import { KnowledgeDetail } from '@/components/market/knowledge-market'
 import { MyShopScreen } from '@/components/market/my-shop'
 import { ShopList, ShopScreen } from '@/components/market/shops'
 import type { DemandDetail, Listing, MyShop, ShopPage } from '@/contracts/market'
+import { ApiClientError } from '@/lib/common/api-client'
 import * as crossApp from '@/lib/cross-app/client'
 import * as client from '@/lib/market/client'
 import messages from '@/messages/zh-CN.json'
@@ -127,7 +128,7 @@ describe('供需市场', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     try {
       page(<MyShopScreen csrfToken={CSRF} account={null} />)
-      fireEvent.click(screen.getByRole('tab', { name: labels.formalMethods }))
+      fireEvent.click(await screen.findByRole('tab', { name: labels.formalMethods }))
       fireEvent.click(await screen.findByRole('button', { name: labels.withdrawFormal }))
       await screen.findByText(/核对.*已撤回/)
       expect(client.withdrawFormalListing).toHaveBeenCalledWith(CSRF, row.listing_id)
@@ -269,7 +270,7 @@ describe('供需市场', () => {
     })
     vi.mocked(client.createListing).mockResolvedValue({} as never)
     page(<MyShopScreen csrfToken={CSRF} account={null} />)
-    fireEvent.click(screen.getByRole('tab', { name: '我的知识' }))
+    fireEvent.click(await screen.findByRole('tab', { name: '我的知识' }))
     fireEvent.click(await screen.findByRole('button', { name: '写一条' }))
     const form = within(await screen.findByRole('form', { name: '知识条目' }))
     expect(await form.findByLabelText(/草稿\.csv/)).toBeDisabled()
@@ -379,7 +380,7 @@ describe('供需市场', () => {
       licenses: [],
     })
     page(<MyShopScreen csrfToken={CSRF} account={null} />)
-    fireEvent.click(screen.getByRole('tab', { name: '店主资料' }))
+    fireEvent.click(await screen.findByRole('tab', { name: '店主资料' }))
     fireEvent.change(await screen.findByLabelText(/对外显示的名称/), {
       target: { value: '张三工作室' },
     })
@@ -415,7 +416,7 @@ describe('供需市场', () => {
     vi.mocked(client.fetchOwnFormalListings).mockResolvedValue({ items: [], next: null })
     vi.mocked(client.setExpertListing).mockResolvedValue({} as never)
     page(<MyShopScreen csrfToken={CSRF} account={null} />)
-    fireEvent.click(screen.getByText('我的专家'))
+    fireEvent.click(await screen.findByText('我的专家'))
     fireEvent.change(await screen.findByLabelText(/每次请/), { target: { value: '9.9' } })
     fireEvent.click(screen.getByRole('button', { name: '申请公开' }))
     await waitFor(() =>
@@ -446,7 +447,7 @@ describe('供需市场', () => {
     })
     vi.mocked(client.setExpertListing).mockResolvedValue({} as never)
     page(<MyShopScreen csrfToken={CSRF} account={null} />)
-    fireEvent.click(screen.getByText('我的专家'))
+    fireEvent.click(await screen.findByText('我的专家'))
     const ask = await screen.findByRole('button', { name: '申请公开' })
     expect(ask).toBeDisabled()
     fireEvent.change(screen.getByLabelText('类目'), { target: { value: 'tools.lookup' } })
@@ -478,7 +479,7 @@ describe('供需市场', () => {
       ],
     })
     page(<MyShopScreen csrfToken={CSRF} account={null} />)
-    fireEvent.click(screen.getByText('我的专家'))
+    fireEvent.click(await screen.findByText('我的专家'))
     expect(
       await screen.findByText(/第 2 版待处理，别人现在请不了：你绑给这位专家的数据有一份删了/),
     ).toBeInTheDocument()
@@ -508,7 +509,7 @@ describe('供需市场', () => {
     })
     vi.mocked(client.reviewTrade).mockResolvedValue({} as never)
     page(<MyShopScreen csrfToken={CSRF} account={null} />)
-    fireEvent.click(screen.getByRole('tab', { name: '交易记录' }))
+    fireEvent.click(await screen.findByRole('tab', { name: '交易记录' }))
     expect(await screen.findByText('不可请')).toBeInTheDocument()
     expect(screen.getByText('卖的主体：张三工作室')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '卖家的小店：张三的数据铺' })).toHaveAttribute(
@@ -546,7 +547,7 @@ describe('供需市场', () => {
       ],
     })
     page(<MyShopScreen csrfToken={CSRF} account={null} />)
-    fireEvent.click(screen.getByRole('tab', { name: '交易记录' }))
+    fireEvent.click(await screen.findByRole('tab', { name: '交易记录' }))
     const link = await screen.findByRole('link', { name: '行业数据.xlsx' })
     expect(link.getAttribute('href')).toBe(
       'https://knowbase.example.test/zh-CN/library?category=purchased&material=m1&from=knowmart',
@@ -690,7 +691,7 @@ describe('供需市场', () => {
     })
     page(<MyShopScreen csrfToken={CSRF} account={null} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('小店已被平台暂停：屡次违规')
-    fireEvent.click(screen.getByRole('tab', { name: '店主资料' }))
+    fireEvent.click(await screen.findByRole('tab', { name: '店主资料' }))
     const name = await screen.findByLabelText(/^店名/)
     fireEvent.change(name, { target: { value: '甲店' } })
     fireEvent.click(screen.getByRole('button', { name: '改店名' }))
@@ -806,7 +807,7 @@ it('switches listing drafts by id and allows removing a file no longer shared', 
   vi.mocked(client.fetchMyMaterials).mockResolvedValue({ items: [file] })
   vi.mocked(client.updateListing).mockResolvedValue({ listing: rows[1] })
   page(<MyShopScreen csrfToken={CSRF} account={null} />)
-  fireEvent.click(screen.getByRole('tab', { name: messages.marketUi.myShop.knowledge }))
+  fireEvent.click(await screen.findByRole('tab', { name: messages.marketUi.myShop.knowledge }))
   const buttons = await screen.findAllByRole('button', { name: messages.marketUi.edit })
   fireEvent.click(buttons[0])
   fireEvent.click(buttons[1])
@@ -849,7 +850,7 @@ it('binds a qualification to the chosen photo and resets document kind after a c
     licenses: [],
   })
   page(<MyShopScreen csrfToken={CSRF} account={null} />)
-  fireEvent.click(screen.getByRole('tab', { name: messages.marketUi.myShop.owner }))
+  fireEvent.click(await screen.findByRole('tab', { name: messages.marketUi.myShop.owner }))
   const ui = messages.marketUi.publisher
   const select = await screen.findByLabelText(ui.licensePhoto)
   fireEvent.change(screen.getByLabelText(ui.licenseName), { target: { value: '第二张资质' } })
@@ -888,8 +889,28 @@ it.each(['demands', 'responses'] as const)(
     const query = tab === 'demands' ? client.fetchMyDemands : client.fetchMyResponses
     vi.mocked(query).mockRejectedValue(new Error('temporarily unavailable'))
     page(<MyShopScreen csrfToken={CSRF} account={null} />)
-    fireEvent.click(screen.getByRole('tab', { name: messages.marketUi.myShop[tab] }))
+    fireEvent.click(await screen.findByRole('tab', { name: messages.marketUi.myShop[tab] }))
     expect(screen.getByText(messages.marketUi.loading)).toBeInTheDocument()
     expect(await screen.findByRole('alert')).toHaveTextContent(messages.marketUi.problem.failed)
   },
 )
+
+it('等待注册时只能重查，回执到达后进入本人原店', async () => {
+  vi.mocked(client.fetchMyShop).mockRejectedValueOnce(
+    new ApiClientError(409, {
+      code: 'shop_pending',
+      message_key: 'shop_pending',
+      retryable: true,
+      correlation_id: 'registration',
+    }),
+  )
+  vi.mocked(client.fetchTrades).mockResolvedValue({ items: [] })
+  vi.mocked(client.fetchMyExperts).mockResolvedValue({ items: [] })
+  vi.mocked(client.fetchOwnFormalListings).mockResolvedValue({ items: [], next: null })
+  page(<MyShopScreen csrfToken={CSRF} account={null} />)
+  await screen.findByText(/小店准备中/)
+  const button = screen.getByRole('button', { name: '重查本店' })
+  expect(screen.getByText(/小店准备中/)).toBeInTheDocument()
+  fireEvent.click(button)
+  expect(await screen.findByRole('heading', { name: MY_SHOP.shop.name })).toBeInTheDocument()
+})

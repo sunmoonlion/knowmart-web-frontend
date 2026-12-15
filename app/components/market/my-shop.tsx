@@ -18,6 +18,7 @@ import {
   fetchMyMaterials,
   fetchMyResponses,
   fetchMyShop,
+  problemCode,
   fetchTrades,
   renameShop,
   replyTrade,
@@ -82,7 +83,29 @@ function Tabs<T extends string>({
 export function MyShopScreen({ csrfToken, account }: Props) {
   const t = useTranslations('marketUi')
   const [tab, setTab] = useState<Tab>('formalMethods')
-  const shop = useQuery({ queryKey: ['market', 'my-shop'] as const, queryFn: fetchMyShop })
+  const shop = useQuery({
+    queryKey: ['market', 'my-shop'] as const,
+    queryFn: fetchMyShop,
+    retry: false,
+  })
+  if (!shop.data || shop.error) {
+    return (
+      <MarketShell account={account}>
+        <section className="mx-auto max-w-4xl space-y-4 px-6 py-8">
+          <h1 className="text-xl font-semibold">{t('myShop.title')}</h1>
+          {problemCode(shop.error) === 'shop_pending' ? (
+            <p role="status">{t('myShop.preparing')}</p>
+          ) : (
+            <Problem error={shop.error} />
+          )}
+          <Button disabled={shop.isFetching || shop.isPending} onClick={() => void shop.refetch()}>
+            {t('myShop.recheck')}
+          </Button>
+          <MyTrades csrfToken={csrfToken} />
+        </section>
+      </MarketShell>
+    )
+  }
   return (
     <MarketShell account={account}>
       <div className="mx-auto w-full max-w-4xl space-y-6 px-6 py-8">

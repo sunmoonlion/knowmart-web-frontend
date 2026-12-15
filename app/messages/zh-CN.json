@@ -404,6 +404,8 @@
       "reviewOf": "{title}"
     },
     "myShop": {
+      "preparing": "小店准备中。无需重新注册。",
+      "recheck": "重查本店",
       "formalMethods": "我的方法与专家",
       "noFormalListings": "暂无正式方法条目。",
       "withdrawFormal": "撤回条目",

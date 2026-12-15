@@ -404,6 +404,8 @@
       "reviewOf": "{title}"
     },
     "myShop": {
+      "preparing": "Your shop is being prepared. You do not need to register again.",
+      "recheck": "Check my shop again",
       "formalMethods": "Methods and experts",
       "noFormalListings": "No formal method listings.",
       "withdrawFormal": "Withdraw listing",
