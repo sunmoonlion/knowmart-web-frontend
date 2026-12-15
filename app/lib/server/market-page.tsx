@@ -10,6 +10,7 @@ type Session = NonNullable<Awaited<ReturnType<typeof getBrowserSession>>>
 async function signedIn(locale: string, session: Session) {
   const tAuth = await getTranslations('auth')
   return {
+    actor: session.user.actor_id,
     csrfToken: session.csrf_token,
     account: (
       <>

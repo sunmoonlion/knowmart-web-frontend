@@ -1,3 +1,4 @@
+import { PlatformPreferences } from '@/components/platform/platform-preferences'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 
 import { ShopList } from '@/components/market/shops'
@@ -13,7 +14,13 @@ export default async function LocaleHomePage({ params }: { params: Promise<{ loc
   const { locale } = await params
   setRequestLocale(locale)
   const session = await optionalMarketSession(locale)
-  if (session) return <ShopList account={session.account} />
+  if (session)
+    return (
+      <>
+        <PlatformPreferences actor={session.actor} locale={locale} />
+        <ShopList account={session.account} />
+      </>
+    )
   const t = await getTranslations('public')
 
   return (
