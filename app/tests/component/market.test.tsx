@@ -632,7 +632,21 @@ describe('供需市场', () => {
       page: 1,
       page_size: 24,
     })
-    page(<ShopList account={null} />)
+    vi.mocked(client.fetchShopPosition)
+      .mockResolvedValueOnce({ status: 'preparing', shop_id: null, contract_version: 1 })
+      .mockResolvedValue({
+        status: 'ready',
+        shop_id: '04b83605-34f9-4641-a54c-11874564adab',
+        contract_version: 1,
+      })
+    page(<ShopList actor="owner" account={null} />)
+    await screen.findByText(/小店准备中/)
+    fireEvent.click(screen.getByRole('button', { name: '重查本店' }))
+    expect(await screen.findByRole('link', { name: '回到我的小店' })).toHaveAttribute(
+      'href',
+      '/zh-CN/shop',
+    )
+    expect(client.fetchShops).toHaveBeenCalledTimes(1)
     expect(await screen.findByRole('link', { name: '张三的数据铺' })).toHaveAttribute(
       'href',
       '/zh-CN/shops/s1',
@@ -913,4 +927,22 @@ it('等待注册时只能重查，回执到达后进入本人原店', async () =
   expect(screen.getByText(/小店准备中/)).toBeInTheDocument()
   fireEvent.click(button)
   expect(await screen.findByRole('heading', { name: MY_SHOP.shop.name })).toBeInTheDocument()
+})
+
+it('公开列表停服不影响本人定位，查不到时原处重试', async () => {
+  vi.mocked(client.fetchShops).mockRejectedValue(new Error('offline'))
+  vi.mocked(client.fetchShopPosition)
+    .mockRejectedValueOnce(new Error('unavailable'))
+    .mockResolvedValueOnce({
+      status: 'ready',
+      shop_id: '04b83605-34f9-4641-a54c-11874564adab',
+      contract_version: 1,
+    })
+  page(<ShopList actor="owner" account={null} />)
+  await screen.findByText(/暂时查不到本店/)
+  fireEvent.click(screen.getByRole('button', { name: '重查本店' }))
+  expect(await screen.findByRole('link', { name: '回到我的小店' })).toHaveAttribute(
+    'href',
+    '/zh-CN/shop',
+  )
 })

@@ -14,7 +14,7 @@ import {
   withdrawFormalListing,
   type IncubationScope,
 } from '@/lib/market/client'
-import { Badge, Field, inputClass, Price, Problem } from './parts'
+import { Field, inputClass, Price, Problem } from './parts'
 
 export function MyFormalMethods({
   csrfToken,

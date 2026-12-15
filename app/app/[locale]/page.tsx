@@ -19,7 +19,7 @@ export default async function LocaleHomePage({ params }: { params: Promise<{ loc
     return (
       <OwnerBoundary actor={session.actor} locale={locale}>
         <PlatformPreferences actor={session.actor} locale={locale} />
-        <ShopList account={session.account} />
+        <ShopList actor={session.actor} account={session.account} />
       </OwnerBoundary>
     )
   const t = await getTranslations('public')

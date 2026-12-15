@@ -350,3 +350,8 @@ export const myShopSchema = z
   })
   .loose()
 export type MyShop = z.infer<typeof myShopSchema>
+
+export const shopPositionSchema = z.discriminatedUnion('status', [
+  z.object({ contract_version: z.literal(1), status: z.literal('ready'), shop_id: z.uuid() }),
+  z.object({ contract_version: z.literal(1), status: z.literal('preparing'), shop_id: z.null() }),
+])

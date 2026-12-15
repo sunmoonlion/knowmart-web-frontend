@@ -7,7 +7,7 @@ import { useState } from 'react'
 
 import type { ShopHeader } from '@/contracts/market'
 import { MARKET_CATEGORIES } from '@/lib/market/categories'
-import { fetchShop, fetchShops } from '@/lib/market/client'
+import { fetchShop, fetchShopPosition, fetchShops } from '@/lib/market/client'
 
 import { MarketShell } from './market-shell'
 import { Badge, inputClass, Pager, Price, Problem, Stars } from './parts'
@@ -17,7 +17,7 @@ const GROUPS = [...new Map(MARKET_CATEGORIES.map((c) => [c.code.split('.')[0], c
 
 // 首页：小店列表（SDD 0018 第十一节第 7 之二小节）。只列有在架供给或公开需求的店；按店名、类目找；
 // 只按时间或店名排，不做推荐、榜单、销量排序
-export function ShopList({ account }: { account: React.ReactNode }) {
+export function ShopList({ actor, account }: { actor: string; account: React.ReactNode }) {
   const t = useTranslations('marketUi')
   const locale = useLocale()
   const [words, setWords] = useState('')
@@ -27,6 +27,12 @@ export function ShopList({ account }: { account: React.ReactNode }) {
     sort: 'time' | 'name'
     page: number
   }>({ q: '', category: null, sort: 'time', page: 1 })
+  const position = useQuery({
+    queryKey: ['market', 'shop-position', actor],
+    queryFn: fetchShopPosition,
+    gcTime: 0,
+    retry: false,
+  })
   const list = useQuery({
     queryKey: ['market', 'shops', filters] as const,
     queryFn: () => fetchShops(filters),
@@ -35,7 +41,34 @@ export function ShopList({ account }: { account: React.ReactNode }) {
     <MarketShell account={account}>
       <div className="mx-auto w-full max-w-5xl space-y-6 px-6 py-8">
         <header>
-          <h1 className="text-2xl font-semibold tracking-tight">{t('shops.title')}</h1>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">{t('shops.title')}</h1>
+            <div className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
+              {position.isPending ? (
+                <span>{t('myShop.checking')}</span>
+              ) : !position.isError && position.data.status === 'ready' ? (
+                <Link
+                  href={'/' + locale + '/shop'}
+                  prefetch={false}
+                  className="font-medium underline underline-offset-4"
+                >
+                  {t('myShop.return')}
+                </Link>
+              ) : (
+                <>
+                  <span>{t(position.isError ? 'myShop.failedPosition' : 'myShop.preparing')}</span>
+                  <button
+                    type="button"
+                    onClick={() => position.refetch()}
+                    className="rounded-md border px-3 py-2"
+                    disabled={position.isFetching}
+                  >
+                    {t('myShop.recheck')}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
           <p className="text-muted-foreground mt-1 text-sm">{t('shops.lead')}</p>
         </header>
         <form
@@ -192,9 +225,7 @@ export function ShopScreen({ account, shopId }: { account: React.ReactNode; shop
               <>
                 <Section
                   title={t('shops.experts')}
-                  empty={
-                    data.experts.length === 0 && (data.formal_methods ?? []).length === 0
-                  }
+                  empty={data.experts.length === 0 && (data.formal_methods ?? []).length === 0}
                 >
                   {(data.formal_methods ?? []).map((method) => (
                     <li key={method.listing_id} className="space-y-1 px-4 py-3">

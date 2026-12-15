@@ -404,6 +404,9 @@
       "reviewOf": "{title}"
     },
     "myShop": {
+      "return": "Return to my shop",
+      "checking": "Checking your shop…",
+      "failedPosition": "Cannot check your shop right now.",
       "preparing": "Your shop is being prepared. You do not need to register again.",
       "recheck": "Check my shop again",
       "formalMethods": "Methods and experts",

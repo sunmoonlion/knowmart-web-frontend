@@ -3,10 +3,7 @@
 // 供需市场的取数（SDD 0018 第十一节）：经 knowmart 后端 /api/web/v1/knowmart/market
 import { z } from 'zod'
 
-import {
-  formalDetailSchema,
-  type FormalMethodDetail,
-} from '@/contracts/experts'
+import { formalDetailSchema, type FormalMethodDetail } from '@/contracts/experts'
 import { summonReturnSchema } from '@/contracts/knowbots'
 import {
   demandDetailSchema,
@@ -26,6 +23,7 @@ import {
   reviewSchema,
   rulesSchema,
   shopCardSchema,
+  shopPositionSchema,
   shopPageSchema,
   tradeSchema,
 } from '@/contracts/market'
@@ -65,6 +63,7 @@ export const fetchShops = (params: {
   page?: number
 }) => get(pageOf(shopCardSchema), `/shops${query(params)}`)
 export const fetchShop = (id: string) => get(shopPageSchema, `/shops/${seg(id)}`)
+export const fetchShopPosition = () => get(shopPositionSchema, '/shop/position')
 export const fetchMyShop = () => get(myShopSchema, '/shop')
 export const renameShop = (csrfToken: string, name: string) =>
   send(myShopSchema, '/shop', csrfToken, { name }, 'PUT')

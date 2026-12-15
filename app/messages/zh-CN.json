@@ -404,6 +404,9 @@
       "reviewOf": "{title}"
     },
     "myShop": {
+      "return": "回到我的小店",
+      "checking": "正在查本店…",
+      "failedPosition": "暂时查不到本店，请重试。",
       "preparing": "小店准备中。无需重新注册。",
       "recheck": "重查本店",
       "formalMethods": "我的方法与专家",
