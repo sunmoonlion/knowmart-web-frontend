@@ -1,10 +1,8 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
-import { LogoutButton } from '@/components/auth/logout-button'
-import { SignedInAs, signedInName } from '@/components/auth/signed-in-as'
 import { ExpertCatalog } from '@/components/knowbots/expert-catalog'
-import { requireBrowserSession } from '@/lib/server/auth-session'
+import { marketSession } from '@/lib/server/market-page'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -33,26 +31,12 @@ export default async function ExpertsPage({
       query.set(key, value)
   }
   const next = `/${locale}/knowbots${query.size ? `?${query.toString()}` : ''}`
-  const session = await requireBrowserSession(locale, next)
-  const tAuth = await getTranslations('auth')
+  const session = await marketSession(locale, next)
 
   return (
     <ExpertCatalog
-      csrfToken={session.csrf_token}
-      account={
-        <>
-          <SignedInAs
-            label={tAuth('signedInAs', { name: signedInName(session.user) })}
-            email={session.user.email}
-          />
-          <LogoutButton
-            csrfToken={session.csrf_token}
-            locale={locale}
-            label={tAuth('logout')}
-            errorLabel={tAuth('logoutFailed')}
-          />
-        </>
-      }
+      csrfToken={session.csrfToken}
+      account={session.account}
     />
   )
 }

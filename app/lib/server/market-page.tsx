@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 
+import { AccountMenu } from '@/components/platform/account-menu'
 import { LogoutButton } from '@/components/auth/logout-button'
 import { SignedInAs, signedInName } from '@/components/auth/signed-in-as'
 import { getBrowserSession, requireBrowserSession } from '@/lib/server/auth-session'
@@ -18,6 +19,7 @@ async function signedIn(locale: string, session: Session) {
           label={tAuth('signedInAs', { name: signedInName(session.user) })}
           email={session.user.email}
         />
+        <AccountMenu csrfToken={session.csrf_token} locale={locale} initial={signedInName(session.user)} />
         <LogoutButton
           csrfToken={session.csrf_token}
           locale={locale}

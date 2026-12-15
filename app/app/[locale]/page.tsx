@@ -1,3 +1,4 @@
+import { OwnerBoundary } from '@/components/platform/owner-boundary'
 import { PlatformPreferences } from '@/components/platform/platform-preferences'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 
@@ -16,10 +17,10 @@ export default async function LocaleHomePage({ params }: { params: Promise<{ loc
   const session = await optionalMarketSession(locale)
   if (session)
     return (
-      <>
+      <OwnerBoundary actor={session.actor} locale={locale}>
         <PlatformPreferences actor={session.actor} locale={locale} />
         <ShopList account={session.account} />
-      </>
+      </OwnerBoundary>
     )
   const t = await getTranslations('public')
 
