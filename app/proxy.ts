@@ -1,5 +1,6 @@
 import createMiddleware from 'next-intl/middleware'
-import type { NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
+import { serverEnv } from './env/server'
 import { routing } from './i18n/routing'
 import { createContentSecurityPolicy } from './lib/security/content-security-policy'
 
@@ -14,6 +15,24 @@ export default function proxy(request: NextRequest) {
   request.headers.set('x-nonce', nonce)
   request.headers.set('Content-Security-Policy', policy)
 
+  // Retired workbench links carried the owner's question in the URL. Redirect
+  // before loading the page so subrequests cannot repeat it in the Referer.
+  const { pathname, searchParams } = request.nextUrl
+  if (
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    /^\/(en|zh-CN)\/publish\/(expert|knowledge)\/?$/.test(pathname) &&
+    (searchParams.getAll('from').includes('knowbench') ||
+      ['title', 'problem', 'gap', 'question', 'task'].some((key) => searchParams.has(key)))
+  ) {
+    return NextResponse.redirect(new URL(pathname, serverEnv.APP_ORIGIN), {
+      status: 303,
+      headers: {
+        'Referrer-Policy': 'no-referrer',
+        'Cache-Control': 'private, no-store',
+        'Content-Security-Policy': policy,
+      },
+    })
+  }
   const response = routeByLocale(request)
   response.headers.set('Content-Security-Policy', policy)
   return response
