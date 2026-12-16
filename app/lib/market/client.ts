@@ -3,8 +3,11 @@
 // 供需市场的取数（SDD 0018 第十一节）：经 knowmart 后端 /api/web/v1/knowmart/market
 import { z } from 'zod'
 
-import { formalDetailSchema, type FormalMethodDetail } from '@/contracts/experts'
-import { summonReturnSchema } from '@/contracts/knowbots'
+import {
+  formalDetailSchema,
+  formalReturnSchema,
+  type FormalMethodDetail,
+} from '@/contracts/experts'
 import {
   demandDetailSchema,
   demandSchema,
@@ -379,7 +382,7 @@ export const formalSummonReturnUrl = async (
   if (variantListingId) payload.variant_listing_id = variantListingId
   return (
     await send(
-      summonReturnSchema,
+      formalReturnSchema,
       `/formal-methods/listings/${seg(id)}/summon-return`,
       csrfToken,
       payload,

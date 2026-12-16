@@ -44,7 +44,7 @@ export function FormalMethodDetail({ listingId, csrfToken, account }: Props) {
     queryFn: () => fetchFormalListingDetail(listingId),
   })
   const origin = useCrossAppOrigin()
-  const summoning = origin.data?.return_url ? origin.data : null
+  const summoning = origin.data?.app === 'knowbench' && origin.data.return_url ? origin.data : null
 
   const item: Detail | undefined = detail.data
   const intakeModes = item?.public_contract.intake_modes ?? []

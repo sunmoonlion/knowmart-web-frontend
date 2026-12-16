@@ -9,7 +9,7 @@ import { ExpertCatalog } from '@/components/knowbots/expert-catalog'
 import { ExpertDetail } from '@/components/knowbots/expert-detail'
 import type { ExpertDetail as Detail, ExpertList } from '@/contracts/experts'
 import { fetchExpert, fetchExperts } from '@/lib/knowbots/catalog'
-import { stopKnowbotVersion, summonReturnUrl } from '@/lib/knowbots/client'
+import { stopKnowbotVersion } from '@/lib/knowbots/client'
 import { leaveTo } from '@/lib/leave-to'
 import messages from '@/messages/zh-CN.json'
 
@@ -28,7 +28,6 @@ vi.mock('@/lib/knowbots/catalog', async (importActual) => ({
   fetchExpert: vi.fn(),
 }))
 vi.mock('@/lib/knowbots/client', () => ({
-  summonReturnUrl: vi.fn(),
   stopKnowbotVersion: vi.fn(),
 }))
 vi.mock('@/lib/leave-to', () => ({ leaveTo: vi.fn() }))
@@ -62,7 +61,6 @@ const list: ExpertList = {
       tagline: '看清收入、成本、现金流的走势',
       category,
       version: '1',
-      summonable: true,
       updated_at: '2026-10-18T00:00:00Z',
       owned: true,
     },
@@ -79,7 +77,6 @@ const detail: Detail = {
   category,
   owned: true,
   version: '1',
-  summonable: true,
   updated_at: '2026-10-18T00:00:00Z',
   versions: [{ version: '1', status: 'active', delivered_at: '2026-10-18T00:00:00Z' }],
   unlisted: [],
@@ -115,7 +112,6 @@ beforeEach(() => {
   links.data = null
   vi.mocked(fetchExperts).mockReset().mockResolvedValue(list)
   vi.mocked(fetchExpert).mockReset().mockResolvedValue(detail)
-  vi.mocked(summonReturnUrl).mockReset()
   vi.mocked(stopKnowbotVersion).mockReset().mockResolvedValue(undefined)
   vi.mocked(leaveTo).mockReset()
 })
@@ -171,17 +167,17 @@ describe('专家目录首页', () => {
     expect(nav.replace).toHaveBeenLastCalledWith('/zh-CN/knowbots')
   })
 
-  it('从工作台来：卡片上「请这位」，点了带着这一版回工作台', async () => {
+  it('原清单卡片只读，来自工作台也不能发起委托', async () => {
     nav.search = 'from=knowbench&ref=expert'
     origin.data = { app: 'knowbench', ref: 'expert', return_url: 'https://knowbench.example' }
-    vi.mocked(summonReturnUrl).mockResolvedValue(
-      'https://knowbench.example/zh-CN/workbench?knowbot=x',
-    )
     page(<ExpertCatalog csrfToken={CSRF} account={null} />)
-    expect(await screen.findByText(messages.experts.fromWorkbench)).toBeInTheDocument()
-    fireEvent.click(await screen.findByRole('button', { name: '请这位' }))
-    await waitFor(() => expect(leaveTo).toHaveBeenCalled())
-    expect(summonReturnUrl).toHaveBeenCalledWith(ID, '1', { app: 'knowbench', ref: 'expert' }, CSRF)
+    const card = (await screen.findByText('财务分析与预测')).closest('article')!
+    expect(within(card).queryByRole('button')).toBeNull()
+    expect(within(card).getByRole('link')).toHaveAttribute(
+      'href',
+      expect.stringContaining('/knowbots/' + ID),
+    )
+    expect(leaveTo).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -355,6 +351,7 @@ it.each(['tool', 'expert'] as const)(
           listing_id: ID,
           reference: { method_id: ID, version: 2, digest: 'sha256:' + 'a'.repeat(64) },
           method_kind: kind,
+          summonable: kind === 'expert',
           name: '核验单',
           tagline: '核验',
           category,
@@ -380,18 +377,30 @@ it.each(['tool', 'expert'] as const)(
   },
 )
 
-it('submits the selected demand and response when settling the offered version', async () => {
+it('an old chosen response can only open the offered version', async () => {
   nav.search = 'version=1&demand=d1&response=r2'
   vi.mocked(fetchExpert).mockResolvedValue(detail)
-  vi.mocked(summonReturnUrl).mockResolvedValue('https://knowbench.example')
   page(<ExpertDetail knowbotId={ID} csrfToken={CSRF} account={null} />)
-  fireEvent.click(await screen.findByRole('button', { name: '请这位' }))
-  await waitFor(() =>
-    expect(summonReturnUrl).toHaveBeenCalledWith(
-      ID,
-      '1',
-      { app: 'knowbench', ref: 'expert', demand_id: 'd1', response_id: 'r2' },
-      CSRF,
-    ),
-  )
+  await screen.findByRole('heading', { name: detail.name })
+  expect(fetchExpert).toHaveBeenCalledWith(ID, '1')
+  expect(screen.queryByRole('button', { name: '请这位' })).toBeNull()
+  expect(leaveTo).not.toHaveBeenCalled()
+})
+
+it('accepts one complete formal return and rejects missing, old or repeated references', async () => {
+  const { formalReturnSchema } = await import('@/contracts/experts')
+  const target = new URL('https://work.example.test/workbench?mode=expert')
+  const valid = () =>
+    formalReturnSchema.safeParse({ contract_version: 1, return_url: target.href }).success
+  const ref = { method_id: ID, version: 2, digest: 'sha256:' + 'a'.repeat(64) }
+  expect(valid()).toBe(false)
+  target.searchParams.set('formal_method', ID + '@2')
+  expect(valid()).toBe(false)
+  target.searchParams.set('formal_method', JSON.stringify(ref))
+  expect(valid()).toBe(true)
+  target.searchParams.set('ref', 'expert')
+  expect(valid()).toBe(false)
+  target.searchParams.delete('ref')
+  target.searchParams.append('formal_method', JSON.stringify(ref))
+  expect(valid()).toBe(false)
 })

@@ -338,10 +338,6 @@ function ResponseCard({
   const expertQuery = new URLSearchParams()
   const [expertId, expertVersion] = response.listing_ref?.split('@') ?? []
   if (expertVersion) expertQuery.set('version', expertVersion)
-  if (demand.mine && response.status === 'chosen') {
-    expertQuery.set('demand', demand.demand_id)
-    expertQuery.set('response', response.response_id)
-  }
   const offered =
     response.listing_kind === 'knowledge' && response.listing_ref
       ? `/${locale}/knowledge/${response.listing_ref}${response.status === 'chosen' && demand.mine ? `?demand=${demand.demand_id}` : ''}`

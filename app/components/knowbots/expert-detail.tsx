@@ -6,15 +6,12 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 
-import { CrossAppLink } from '@/components/common/cross-app-link'
 import { MarketHeader } from '@/components/market/market-shell'
 import { Price, Reviews, ShopLink, Stars } from '@/components/market/parts'
 import { Button } from '@/components/ui/button'
 import type { ExpertDetail as Detail } from '@/contracts/experts'
-import { useCrossAppOrigin } from '@/lib/cross-app/use-cross-app'
 import { fetchExpert } from '@/lib/knowbots/catalog'
-import { stopKnowbotVersion, summonReturnUrl } from '@/lib/knowbots/client'
-import { leaveTo } from '@/lib/leave-to'
+import { stopKnowbotVersion } from '@/lib/knowbots/client'
 import { fetchExpertMarket } from '@/lib/market/client'
 import { ApiClientError } from '@/lib/common/api-client'
 import { filtersTo, filtersFrom } from '@/lib/knowbots/catalog'
@@ -46,26 +43,6 @@ export function ExpertDetail({ knowbotId, csrfToken, account }: Props) {
   const expert = useQuery({
     queryKey: ['web', 'experts', knowbotId, version] as const,
     queryFn: () => fetchExpert(knowbotId, version),
-  })
-  const origin = useCrossAppOrigin()
-  const demand = search.get('demand')
-  const response = search.get('response')
-  const settlement = demand && response ? { demand_id: demand, response_id: response } : null
-  const summoning = origin.data?.return_url
-    ? origin.data
-    : settlement
-      ? { app: 'knowbench', ref: 'expert' }
-      : null
-  const summon = useMutation({
-    mutationFn: (chosen: string) =>
-      summonReturnUrl(
-        knowbotId,
-        chosen,
-        { app: summoning!.app, ref: summoning!.ref, ...settlement },
-        csrfToken,
-      ),
-    onSuccess: (url) => leaveTo(url),
-    onError: () => setFailed(t('summonFailed')),
   })
   const stop = useMutation({
     mutationFn: (chosen: string) => stopKnowbotVersion(knowbotId, chosen, csrfToken),
@@ -112,31 +89,6 @@ export function ExpertDetail({ knowbotId, csrfToken, account }: Props) {
             onVersion={(value) => setVersion({ origin: originKey, value })}
             date={date}
             failed={failed}
-            action={
-              summoning ? (
-                expert.data.summonable ? (
-                  <Button
-                    disabled={
-                      summon.isPending || (!!settlement && expert.data.version !== fromLink)
-                    }
-                    onClick={() => {
-                      setFailed(null)
-                      summon.mutate(expert.data.version)
-                    }}
-                  >
-                    {t('summon')}
-                  </Button>
-                ) : null
-              ) : (
-                <CrossAppLink
-                  to="knowbench.expert"
-                  values={{ mode: 'expert' }}
-                  className="text-primary text-sm underline-offset-4 hover:underline"
-                >
-                  {t('goWorkbench')}
-                </CrossAppLink>
-              )
-            }
             onStop={(chosen) => {
               setFailed(null)
               stop.mutate(chosen)
@@ -192,7 +144,6 @@ function Body({
   onVersion,
   date,
   failed,
-  action,
   onStop,
   stopping,
 }: {
@@ -202,7 +153,6 @@ function Body({
   onVersion: (version: string) => void
   date: (value: string) => string
   failed: string | null
-  action: React.ReactNode
   onStop: (version: string) => void
   stopping: boolean
 }) {
@@ -212,11 +162,10 @@ function Body({
   const { sections } = expert
   return (
     <article>
-      <section className="grid gap-2 border-b pb-5 sm:grid-cols-[1fr_auto]">
+      <section className="grid gap-2 border-b pb-5">
         <h1 className="text-2xl font-semibold tracking-tight">{expert.name}</h1>
-        <div className="sm:row-span-2 sm:self-start">{action}</div>
         {expert.tagline ? <p>{expert.tagline}</p> : null}
-        <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-sm sm:col-span-2">
+        <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-sm">
           <span>{t('categoryLabel', { name: expert.category.name })}</span>
           <label htmlFor="expert-version" className="flex items-center gap-1.5">
             {t('versionLabel')}

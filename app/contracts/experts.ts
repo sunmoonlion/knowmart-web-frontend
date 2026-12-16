@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isPlainWebAddress } from '@/contracts/cross-app'
 
 // 专家目录的约定（后端 app/interfaces/endpoints/expert_routes.py，SDD 0032）。
 // 谁看得到哪个专家只由后端判；这里只核形状。
@@ -19,7 +20,6 @@ const itemSchema = z
     tagline: z.string().max(200),
     category: categorySchema,
     version: z.string().regex(/^[1-9][0-9]{0,5}$/),
-    summonable: z.boolean(),
     updated_at: z.string().min(1),
     owned: z.boolean(),
   })
@@ -94,6 +94,32 @@ const publicIntakeModeSchema = z
 
 export type PublicIntakeMode = z.infer<typeof publicIntakeModeSchema>
 
+export const formalReturnSchema = z
+  .object({
+    contract_version: z.literal(1),
+    return_url: z
+      .string()
+      .max(2048)
+      .refine((value) => {
+        if (!isPlainWebAddress(value)) return false
+        const params = new URL(value).searchParams
+        if (
+          params.getAll('mode').length !== 1 ||
+          params.get('mode') !== 'expert' ||
+          params.size !== 2
+        )
+          return false
+        const pins = params.getAll('formal_method')
+        if (pins.length !== 1) return false
+        try {
+          return catalogMethod.shape.reference.strict().safeParse(JSON.parse(pins[0])).success
+        } catch {
+          return false
+        }
+      }),
+  })
+  .strict()
+
 const catalogMethod = z
   .object({
     listing_id: z.uuid(),
@@ -110,7 +136,7 @@ const catalogMethod = z
     scope: z.enum(['self', 'public']).optional(),
     owned: z.boolean().optional(),
     acquired: z.boolean().optional(),
-    summonable: z.boolean().optional(),
+    summonable: z.boolean(),
     price: z.string().nullable().optional(),
     shop: z.object({ shop_id: z.string(), name: z.string() }).nullable().optional(),
     public_contract: z
@@ -238,7 +264,6 @@ export const expertDetailSchema = z
         category: categorySchema,
         owned: z.boolean(),
         version: z.string().regex(/^[1-9][0-9]{0,5}$/),
-        summonable: z.boolean(),
         updated_at: z.string().min(1),
         versions: z.array(
           z

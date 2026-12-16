@@ -793,7 +793,7 @@ it.each(['open', 'chosen'] as const)(
     const article = (await screen.findByText('具体版本')).closest('article')!
     expect(within(article).getByRole('link')).toHaveAttribute(
       'href',
-      '/zh-CN/knowbots/expert-id?version=4' + (status === 'chosen' ? '&demand=d1&response=r' : ''),
+      '/zh-CN/knowbots/expert-id?version=4',
     )
   },
 )

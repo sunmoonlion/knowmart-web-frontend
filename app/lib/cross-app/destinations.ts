@@ -3,7 +3,6 @@ import { defineDestinations } from '@/lib/cross-app/links'
 export const destinations = defineDestinations({
   'knowservice.center': { target: 'knowservice', segments: ['dashboard'], params: ['section'] },
   // 「去工作台请」：不是从工作台来时，带去工作台主页的「专家」；在那里点「请我的分身」再回来选（SDD 0032）
-  'knowbench.expert': { target: 'knowbench', segments: ['workbench'], params: ['mode'] },
   'knowbench.summonFormal': {
     target: 'knowbench',
     segments: ['workbench'],

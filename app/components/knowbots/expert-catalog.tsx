@@ -21,7 +21,6 @@ import {
   filtersTo,
   type CatalogFilters,
 } from '@/lib/knowbots/catalog'
-import { summonReturnUrl } from '@/lib/knowbots/client'
 import { leaveTo } from '@/lib/leave-to'
 import { acquireFormalListing, formalSummonReturnUrl } from '@/lib/market/client'
 import { cn } from '@/lib/utils'
@@ -64,7 +63,7 @@ export function ExpertCatalog({ csrfToken, account }: Props) {
     queryFn: () => fetchExperts(filters),
   })
   const origin = useCrossAppOrigin()
-  const summoning = origin.data?.return_url ? origin.data : null
+  const summoning = origin.data?.app === 'knowbench' && origin.data.return_url ? origin.data : null
   const queryClient = useQueryClient()
   const [failed, setFailed] = useState<string | null>(null)
   const collapsed = useSyncExternalStore(watchCollapsed, readCollapsed, () => false)
@@ -94,12 +93,6 @@ export function ExpertCatalog({ csrfToken, account }: Props) {
     window.dispatchEvent(new Event(COLLAPSED_EVENT))
   }
 
-  const summon = useMutation({
-    mutationFn: ({ knowbotId, version }: { knowbotId: string; version: string }) =>
-      summonReturnUrl(knowbotId, version, { app: summoning!.app, ref: summoning!.ref }, csrfToken),
-    onSuccess: (url) => leaveTo(url),
-    onError: () => setFailed(t('summonFailed')),
-  })
   const summonFormal = useMutation({
     mutationFn: (listingId: string) =>
       formalSummonReturnUrl(csrfToken, listingId, { app: summoning!.app, ref: summoning!.ref }),
@@ -338,10 +331,7 @@ export function ExpertCatalog({ csrfToken, account }: Props) {
                       <FormalMethodCard
                         item={item}
                         href={`/${locale}/knowbots/formal/${item.listing_id}${detailQuery.size ? `?${detailQuery}` : ''}`}
-                        summoning={
-                          summoning !== null &&
-                          Boolean(item.summonable ?? item.method_kind === 'expert')
-                        }
+                        summoning={summoning !== null && item.summonable}
                         busy={summonFormal.isPending || acquireFormal.isPending}
                         onSummon={() => {
                           setFailed(null)
@@ -358,12 +348,6 @@ export function ExpertCatalog({ csrfToken, account }: Props) {
                       <ExpertCard
                         item={item}
                         href={`/${locale}/knowbots/${item.knowbot_id}${detailQuery.size ? `?${detailQuery}` : ''}`}
-                        summoning={summoning !== null}
-                        busy={summon.isPending}
-                        onSummon={() => {
-                          setFailed(null)
-                          summon.mutate({ knowbotId: item.knowbot_id, version: item.version })
-                        }}
                       />
                     </li>
                   ),
@@ -554,22 +538,9 @@ function FormalMethodCard({
   )
 }
 
-function ExpertCard({
-  item,
-  href,
-  summoning,
-  busy,
-  onSummon,
-}: {
-  item: ExpertItem
-  href: string
-  summoning: boolean
-  busy: boolean
-  onSummon: () => void
-}) {
+function ExpertCard({ item, href }: { item: ExpertItem; href: string }) {
   const t = useTranslations('experts')
   return (
-    // 整张卡片都能点进详情（qwen-006 走查：只点得动标题）：标题链接铺满卡片，按钮浮在上层
     <article className="hover:border-primary/60 relative flex h-full flex-col gap-2 rounded-lg border p-4">
       <h2 className="font-semibold">
         <Link href={href} className="after:absolute after:inset-0 hover:underline">
@@ -580,23 +551,6 @@ function ExpertCard({
       <p className="text-muted-foreground text-xs tabular-nums">
         {item.category.name} · {t('version', { version: item.version })}
       </p>
-      <div className="relative z-10 mt-auto pt-1">
-        {summoning ? (
-          item.summonable ? (
-            <Button size="sm" disabled={busy} onClick={onSummon}>
-              {t('summon')}
-            </Button>
-          ) : null
-        ) : (
-          <CrossAppLink
-            to="knowbench.expert"
-            values={{ mode: 'expert' }}
-            className="text-primary text-sm underline-offset-4 hover:underline"
-          >
-            {t('goWorkbench')}
-          </CrossAppLink>
-        )}
-      </div>
     </article>
   )
 }
