@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 
+import { formalVersion } from '@/lib/cross-app/formal-version'
 import { CrossAppLink } from '@/components/common/cross-app-link'
 import { MarketHeader } from '@/components/market/market-shell'
 import { Badge, Price, Reviews, ShopLink, Stars } from '@/components/market/parts'
@@ -79,11 +80,6 @@ export function FormalMethodDetail({ listingId, csrfToken, account }: Props) {
   const date = (value: string) =>
     value ? format.dateTime(new Date(value), { dateStyle: 'medium' }) : '—'
 
-  const formalParam = activeMode
-    ? `${activeMode.reference.method_id}@${activeMode.reference.version}`
-    : item
-      ? `${item.reference.method_id}@${item.reference.version}`
-      : ''
   const ready = Boolean(item && (item.owned || item.acquired))
 
   return (
@@ -172,7 +168,7 @@ export function FormalMethodDetail({ listingId, csrfToken, account }: Props) {
                     {item.method_kind === 'expert' || activeMode ? (
                       <CrossAppLink
                         to="knowbench.summonFormal"
-                        values={{ mode: 'expert', formal_method: formalParam }}
+                        values={formalVersion(activeMode?.reference ?? item.reference)}
                         className="text-primary text-sm font-medium underline-offset-4 hover:underline"
                       >
                         {t('goWorkbench')}

@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useState, useSyncExternalStore } from 'react'
 
+import { formalVersion } from '@/lib/cross-app/formal-version'
 import { CrossAppLink } from '@/components/common/cross-app-link'
 import { MarketHeader } from '@/components/market/market-shell'
 import { Price, ShopLink } from '@/components/market/parts'
@@ -460,9 +461,7 @@ function FormalMethodCard({
   const intakeModes = item.public_contract?.intake_modes ?? []
   const ready = Boolean(item.owned || item.acquired)
   const firstMode = intakeModes[0]
-  const formalParam = firstMode
-    ? `${firstMode.reference.method_id}@${firstMode.reference.version}`
-    : `${item.reference.method_id}@${item.reference.version}`
+  const formalParam = formalVersion(firstMode?.reference ?? item.reference)
 
   return (
     <article className="hover:border-primary/60 relative flex h-full flex-col gap-2 rounded-lg border p-4">
@@ -512,7 +511,7 @@ function FormalMethodCard({
             ready ? (
               <CrossAppLink
                 to="knowbench.summonFormal"
-                values={{ mode: 'expert', formal_method: formalParam }}
+                values={formalParam}
                 className="text-primary text-sm underline-offset-4 hover:underline"
               >
                 {t('goWorkbench')}
@@ -527,7 +526,7 @@ function FormalMethodCard({
               {firstMode ? (
                 <CrossAppLink
                   to="knowbench.summonFormal"
-                  values={{ mode: 'expert', formal_method: formalParam }}
+                  values={formalParam}
                   className="text-primary text-sm underline-offset-4 hover:underline"
                 >
                   {t('goWorkbench')}

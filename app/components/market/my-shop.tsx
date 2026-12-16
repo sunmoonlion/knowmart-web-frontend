@@ -884,15 +884,17 @@ function TradeLinks({ trade, role }: { trade: Trade; role: 'buyer' | 'seller' })
         </Link>
       )
     }
-    return trade.kind === 'formal_expert' ? (
-      <CrossAppLink
-        to="knowbench.summonFormal"
-        values={{ mode: 'expert', formal_method: trade.listing_ref }}
-        className="text-primary text-xs hover:underline"
-      >
-        {t('bought.openExpert')}
-      </CrossAppLink>
-    ) : (
+    if (trade.kind === 'formal_expert') {
+      return listingId ? (
+        <Link
+          href={`/${locale}/knowbots/formal/${encodeURIComponent(listingId)}`}
+          className="text-primary text-xs hover:underline"
+        >
+          {t('bought.openExpert')}
+        </Link>
+      ) : null
+    }
+    return (
       <CrossAppLink to="knowbench.methods" className="text-primary text-xs hover:underline">
         {t('bought.openExpert')}
       </CrossAppLink>
