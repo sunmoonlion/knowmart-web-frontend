@@ -223,6 +223,7 @@ test('market navigation comes before method types, and tool and expert subcatego
               version: 1,
               digest: 'sha256:' + 'a'.repeat(64),
             },
+            summonable: false,
             name: tool ? '核验结果汇总' : '样例专家',
             tagline: '测试',
             category: cat,
@@ -242,7 +243,9 @@ test('market navigation comes before method types, and tool and expert subcatego
   expect((await nav.boundingBox())!.y).toBeLessThan((await kinds.boundingBox())!.y)
   await kinds.getByRole('button', { name: '工具方法' }).click()
   await expect(page.getByRole('heading', { name: '核验结果汇总' })).toBeVisible()
-  await page.getByRole('button', { name: '汇总与报告' }).click()
+  const subcategory = page.getByLabel('业务细类')
+  if (await subcategory.isVisible()) await subcategory.selectOption('results.aggregate')
+  else await page.getByRole('button', { name: '汇总与报告' }).click()
   await expect(page).toHaveURL(/category=results.aggregate/)
   await expect(page.getByRole('article')).toHaveCount(1)
   await page.reload()
