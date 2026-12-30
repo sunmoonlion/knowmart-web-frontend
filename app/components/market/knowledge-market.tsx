@@ -10,6 +10,7 @@ import { MARKET_CATEGORIES } from '@/lib/market/categories'
 import { buyListing, fetchKnowledge, fetchListing, fetchTrades } from '@/lib/market/client'
 
 import { canShowReceipt, KnowledgeDelivery } from './knowledge-delivery'
+import { PublicOriginals } from './public-originals'
 import { MarketShell } from './market-shell'
 import {
   Badge,
@@ -26,7 +27,7 @@ import {
 type Props = { csrfToken: string; account: React.ReactNode }
 
 // 市场里的知识（SDD 0018 第十一节）：上架的知识条目，按类目、关键词找
-export function KnowledgeMarket({ account }: { account: React.ReactNode }) {
+export function KnowledgeMarket({ account, csrfToken, initial }: Props & { initial?: string }) {
   const t = useTranslations('marketUi')
   const locale = useLocale()
   const [words, setWords] = useState('')
@@ -46,6 +47,7 @@ export function KnowledgeMarket({ account }: { account: React.ReactNode }) {
           <h1 className="text-2xl font-semibold tracking-tight">{t('knowledge.title')}</h1>
           <p className="text-muted-foreground mt-1 text-sm">{t('knowledge.lead')}</p>
         </header>
+        <PublicOriginals csrfToken={csrfToken} initial={initial} />
         <form
           role="search"
           className="flex flex-wrap gap-2"

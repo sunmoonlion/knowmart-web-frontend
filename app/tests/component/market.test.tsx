@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DemandScreen, Thread } from '@/components/market/demands'
+import { PublicOriginals } from '@/components/market/public-originals'
 import { KnowledgeDetail } from '@/components/market/knowledge-market'
 import { MyShopScreen } from '@/components/market/my-shop'
 import { ShopList, ShopScreen } from '@/components/market/shops'
@@ -1003,4 +1004,40 @@ it('公开列表停服不影响本人定位，查不到时原处重试', async (
     'href',
     '/zh-CN/shop',
   )
+})
+
+it('收藏原件丢回包只按原号查回，刷新失败仍保留回执', async () => {
+  const card = {
+    material_id: crypto.randomUUID(),
+    version_no: 2,
+    revision: 0,
+    name: 'export.csv',
+    channel: 'sample',
+    saved: false,
+  }
+  const t = messages.marketUi.originals
+  vi.mocked(client.publicOriginals)
+    .mockResolvedValueOnce({ contract_version: 1, items: [card], more: false })
+    .mockRejectedValue(new Error('offline'))
+  vi.mocked(client.saveOriginal).mockRejectedValue(new Error('lost'))
+  page(<PublicOriginals csrfToken={CSRF} />)
+  fireEvent.click(screen.getByRole('button', { name: t.title }))
+  fireEvent.click(await screen.findByRole('button', { name: t.add }))
+  const check = await screen.findByRole('button', { name: t.check })
+  const [[token, id, target]] = vi.mocked(client.saveOriginal).mock.calls
+  expect([token, target]).toEqual([CSRF, card])
+  vi.mocked(client.favoriteResult).mockResolvedValue({
+    contract_version: 1,
+    material_id: card.material_id,
+    version_no: 2,
+    saved: true,
+    revision: 1,
+    operation: id,
+  })
+  fireEvent.click(check)
+  expect(await screen.findByText(t.failed)).toBeDefined()
+  expect(screen.getByRole('status').textContent).toContain(id)
+  expect(client.saveOriginal).toHaveBeenCalledTimes(1)
+  expect(client.favoriteResult).toHaveBeenCalledWith(id)
+  expect(screen.queryByText(card.name)).toBeNull()
 })

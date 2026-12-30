@@ -239,6 +239,24 @@
     }
   },
   "marketUi": {
+    "originals": {
+      "title": "Public originals",
+      "lead": "Save a link to this version without acquiring rights. Manage favorites in My Knowledge.",
+      "success": "Saved version {version}. Operation {id}",
+      "unknown": "Result pending. Check operation {id} without resubmitting.",
+      "rejected": "The record or your access has changed. Check the latest list.",
+      "failed": "Visibility could not be verified.",
+      "loading": "Checking…",
+      "empty": "No public originals available.",
+      "check": "Check this operation",
+      "prev": "Previous",
+      "next": "Next",
+      "refresh": "Refresh list",
+      "find": "Find public originals",
+      "version": "Source {source} · Version {version}",
+      "add": "Save to My Knowledge",
+      "saved": "Already saved"
+    },
     "free": "Free",
     "price": "¥{value}",
     "noReviews": "No reviews yet",

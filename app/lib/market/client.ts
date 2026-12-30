@@ -413,3 +413,34 @@ export const setIncubationPermission = (csrfToken: string, id: string, scope: In
     { scope },
     'PUT',
   )
+
+const publicCard = z.object({
+  material_id: z.uuid(),
+  version_no: z.number().int().positive(),
+  revision: z.number().int().nonnegative(),
+  name: z.string(),
+  channel: z.string(),
+  saved: z.boolean(),
+})
+export type PublicCard = z.infer<typeof publicCard>
+const favoriteReceipt = publicCard
+  .pick({ material_id: true, version_no: true, revision: true })
+  .extend({
+    operation: z.uuid(),
+    saved: z.literal(true),
+    contract_version: z.literal(1),
+  })
+export type FavoriteReceipt = z.infer<typeof favoriteReceipt>
+export const publicOriginals = (page: number, q: string) =>
+  get(
+    z.object({ contract_version: z.literal(1), items: z.array(publicCard), more: z.boolean() }),
+    '/originals' + query({ page, q }),
+  )
+export const favoriteResult = (operation: string) =>
+  get(favoriteReceipt, '/favorites/' + seg(operation))
+export const saveOriginal = (
+  csrfToken: string,
+  operation: string,
+  { material_id, version_no, revision }: PublicCard,
+) =>
+  send(favoriteReceipt, '/favorites', csrfToken, { operation, material_id, version_no, revision })

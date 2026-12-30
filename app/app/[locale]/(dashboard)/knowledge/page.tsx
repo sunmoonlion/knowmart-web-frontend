@@ -13,8 +13,22 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // 供需市场（SDD 0018 第十一节）
-export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<{ favorite?: string | string[] }>
+}) {
   const { locale } = await params
-  const { account } = await marketSession(locale, `/${locale}/knowledge`)
-  return <KnowledgeMarket account={account} />
+  const value = (await searchParams).favorite
+  const initial =
+    typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
+      ? value
+      : undefined
+  const { account, csrfToken } = await marketSession(
+    locale,
+    `/${locale}/knowledge` + (initial ? '?favorite=' + initial : ''),
+  )
+  return <KnowledgeMarket account={account} csrfToken={csrfToken} initial={initial} />
 }
