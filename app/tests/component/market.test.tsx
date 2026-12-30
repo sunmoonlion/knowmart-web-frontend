@@ -91,6 +91,7 @@ const MY_SHOP: MyShop = {
 }
 
 beforeEach(() => {
+  vi.mocked(client.buyListing).mockReset()
   vi.mocked(client.fetchMessages).mockResolvedValue({ items: [] })
   vi.mocked(client.fetchMyShop).mockResolvedValue(MY_SHOP)
   vi.mocked(crossApp.fetchCrossAppLinks).mockResolvedValue({
@@ -196,16 +197,55 @@ describe('供需市场', () => {
     expect(screen.getByText(/发布主体：张三工作室/)).toBeInTheDocument()
     // 资料不分应用（user-data/v2）：不用选放进哪里
     expect(screen.queryByLabelText('knowlab 知识库')).toBeNull()
-    vi.mocked(client.buyListing).mockRejectedValueOnce(new Error('网断了'))
     fireEvent.click(screen.getByRole('button', { name: '买下这份' }))
-    await waitFor(() => expect(client.buyListing).toHaveBeenCalledTimes(1))
-    fireEvent.click(await screen.findByRole('button', { name: '买下这份' }))
     expect(
       await screen.findByText('买好了，在你 knowbase 总栏的「买来的」里。'),
     ).toBeInTheDocument()
-    const [first, second] = vi.mocked(client.buyListing).mock.calls
-    expect(second).toEqual([CSRF, 'l1', { request_id: expect.any(String), demand_id: 'd1' }])
-    expect(first![2].request_id).toBe(second![2].request_id) // 重试沿用同一个键
+    expect(client.buyListing).toHaveBeenCalledWith(CSRF, 'l1', {
+      request_id: expect.any(String),
+      demand_id: 'd1',
+    })
+  })
+
+  it('交付响应丢失后只按本次编号查回，不再发购买请求', async () => {
+    vi.mocked(client.fetchListing).mockResolvedValue(LISTING)
+    vi.mocked(client.buyListing).mockRejectedValueOnce(new Error('网断了'))
+    vi.mocked(client.fetchTrades).mockResolvedValue({
+      items: [
+        {
+          trade_id: 't1',
+          kind: 'knowledge',
+          listing_ref: 'l1',
+          title: LISTING.title,
+          price: '50.00',
+          target_app: null,
+          granted: [],
+          pending_files: ['原表.csv'],
+          role: 'buyer',
+          demand_id: null,
+          created_at: null,
+          status: 'granting',
+        },
+      ],
+    })
+    page(<KnowledgeDetail csrfToken={CSRF} account={null} listingId="l1" demandId={null} />)
+    fireEvent.click(await screen.findByRole('button', { name: '买下这份' }))
+    fireEvent.click(await screen.findByRole('button', { name: '查本次交付' }))
+    expect(await screen.findByText(/原表.csv/)).toBeInTheDocument()
+    vi.mocked(client.fetchTrades).mockRejectedValueOnce(new Error('临时失联'))
+    fireEvent.click(screen.getByRole('button', { name: '查本次交付' }))
+    expect(await screen.findByText(/进度暂时无法更新/)).toBeInTheDocument()
+    expect(screen.getByText('订单号 t1')).toBeInTheDocument()
+    expect(screen.getByText(/原表.csv/)).toBeInTheDocument()
+    expect(
+      screen.getByText(new RegExp(vi.mocked(client.buyListing).mock.calls[0]![2].request_id)),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '买下这份' })).toBeNull()
+    expect(client.buyListing).toHaveBeenCalledTimes(1)
+    expect(client.fetchTrades).toHaveBeenCalledWith(
+      'buyer',
+      vi.mocked(client.buyListing).mock.calls[0]![2].request_id,
+    )
   })
 
   it('卖家那份没了：照说没买成，不说买好了', async () => {
@@ -536,7 +576,17 @@ describe('供需市场', () => {
           title: '2024 行业数据',
           price: '50.00',
           target_app: null,
-          granted: [{ name: '行业数据.xlsx', item_id: 'm1' }],
+          granted: [
+            {
+              name: '行业数据.xlsx',
+              item_id: 'm1',
+              version_no: 3,
+              access: 'available',
+              holding_id: '4bdb21a3-b4df-448e-a782-926310765030',
+            },
+            { name: '待核.xlsx', item_id: 'm2', access: 'unconfirmed' },
+            { name: '退回.xlsx', item_id: 'm3', access: 'unavailable' },
+          ],
           demand_id: null,
           status: 'done',
           created_at: null,
@@ -549,9 +599,17 @@ describe('供需市场', () => {
     page(<MyShopScreen csrfToken={CSRF} account={null} />)
     fireEvent.click(await screen.findByRole('tab', { name: '交易记录' }))
     const link = await screen.findByRole('link', { name: '行业数据.xlsx' })
+    expect(screen.queryByRole('link', { name: /待核|退回/ })).toBeNull()
+    expect(screen.getByText(/交付待核/)).toBeInTheDocument()
+    expect(screen.getByText(/这笔交易的使用权已不可用/)).toBeInTheDocument()
     expect(link.getAttribute('href')).toBe(
-      'https://knowbase.example.test/zh-CN/library?category=purchased&material=m1&from=knowmart',
+      'https://knowbase.example.test/zh-CN/library?category=purchased&material=m1&version_no=3&holding_id=4bdb21a3-b4df-448e-a782-926310765030&from=knowmart',
     )
+    vi.mocked(client.fetchTrades).mockRejectedValueOnce(new Error('临时失联'))
+    fireEvent.click(screen.getByRole('button', { name: '查交付进度' }))
+    expect(await screen.findByText(/进度暂时无法更新/)).toBeInTheDocument()
+    expect(screen.getByText('订单号 t2')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '行业数据.xlsx' })).toBeNull()
     expect(screen.getByText('在架')).toBeInTheDocument()
   })
 

@@ -7,6 +7,7 @@ import { useState } from 'react'
 
 import { CrossAppLink } from '@/components/common/cross-app-link'
 import { Button } from '@/components/ui/button'
+import { canShowReceipt, KnowledgeDelivery } from './knowledge-delivery'
 import type { Listing, MyShop, Trade } from '@/contracts/market'
 import { MARKET_CATEGORIES } from '@/lib/market/categories'
 import {
@@ -681,6 +682,8 @@ function MyTrades({ csrfToken }: { csrfToken: string }) {
   const trades = useQuery({
     queryKey: ['market', 'trades', role] as const,
     queryFn: () => fetchTrades(role),
+    retry: false,
+    gcTime: 0,
   })
   const [drafts, setDrafts] = useState<Record<string, { rating: number; text: string }>>({})
   const changed = () => client.invalidateQueries({ queryKey: ['market', 'trades'] })
@@ -702,12 +705,15 @@ function MyTrades({ csrfToken }: { csrfToken: string }) {
         onChange={setRole}
         label={(x) => t(`bought.${x}`)}
       />
+      <Button disabled={trades.isFetching} onClick={() => void trades.refetch()}>
+        {t('bought.recheck')}
+      </Button>
       <Problem error={trades.error ?? review.error ?? reply.error} />
       {trades.data && trades.data.items.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t('bought.empty')}</p>
       ) : null}
       <ul className="space-y-3" aria-label={t(`bought.${role}`)}>
-        {(trades.data?.items ?? []).map((trade) => {
+        {(canShowReceipt(trades.error) ? (trades.data?.items ?? []) : []).map((trade) => {
           const draft = drafts[trade.trade_id] ?? { rating: 5, text: '' }
           return (
             <li key={trade.trade_id} className="space-y-2 rounded-xl border p-4 text-sm">
@@ -729,7 +735,11 @@ function MyTrades({ csrfToken }: { csrfToken: string }) {
                   </span>
                 ) : null}
               </p>
-              <TradeLinks trade={trade} role={role} />
+              {trade.kind === 'knowledge' ? (
+                <KnowledgeDelivery trade={trade} stale={trades.isError} />
+              ) : (
+                <TradeLinks trade={trade} role={role} />
+              )}
               {trade.review ? (
                 <div className="text-muted-foreground">
                   <p>
@@ -742,7 +752,7 @@ function MyTrades({ csrfToken }: { csrfToken: string }) {
                   ) : null}
                 </div>
               ) : null}
-              {role === 'buyer' && !trade.review ? (
+              {role === 'buyer' && trade.status !== 'granting' && !trade.review ? (
                 <form
                   className="flex flex-wrap items-end gap-2"
                   aria-label={t('bought.review')}
@@ -867,8 +877,7 @@ function ShopLinkInline({ trade }: { trade: Trade }) {
   )
 }
 
-// 直达链接：买来的知识在 knowbase 总栏「买来的」，卖出的在卖家自己的 knowbase；请过的专家在
-// knowbench「专家」照旧能请，卖出的专家看 knowmart 里的详情（目标应用没配就不显示）
+// 正式方法和专家的原交易入口。知识交易由 KnowledgeDelivery 按持有回执展示。
 function TradeLinks({ trade, role }: { trade: Trade; role: 'buyer' | 'seller' }) {
   const t = useTranslations('marketUi')
   const locale = useLocale()
@@ -918,27 +927,5 @@ function TradeLinks({ trade, role }: { trade: Trade; role: 'buyer' | 'seller' })
       </CrossAppLink>
     )
   }
-  const files = trade.granted.filter((item) => item.item_id)
-  if (files.length === 0) return null
-  return (
-    <ul className="space-y-1 text-xs">
-      {files.map((item) => (
-        <li key={item.item_id}>
-          <CrossAppLink
-            to="knowbase.library"
-            values={{
-              category: role === 'buyer' ? 'purchased' : 'uploaded',
-              material: item.item_id,
-            }}
-            className="text-primary hover:underline"
-          >
-            {item.name ?? item.item_id}
-          </CrossAppLink>{' '}
-          <span className="text-muted-foreground">
-            {t(role === 'buyer' ? 'bought.openPurchased' : 'bought.openUploaded')}
-          </span>
-        </li>
-      ))}
-    </ul>
-  )
+  return null
 }

@@ -15,12 +15,11 @@ export const destinations = defineDestinations({
     segments: ['methods'],
     params: ['method_id', 'version'],
   },
-  // 小店「交易记录」直达那份资料：knowbase web端总栏（买来的 / 我上传的），带资料编号
-  // （SDD 0018 第十一节第 7 之二小节）。knowbase 那页的路径与参数以 knowbase web端（0044）落地为准
+  // 交易记录只带资料、成交版和持有定位。普通导航不带业务参数。
   'knowbase.library': {
     target: 'knowbase',
     segments: ['library'],
-    params: ['category', 'material'],
+    params: ['category', 'material', 'version_no', 'holding_id'],
   },
   // 直达那位专家：knowbench「专家」栏，请过的照旧能请（已下架的那边标「不可请」）
   'knowbench.experts': { target: 'knowbench', segments: ['workbench', 'expert'] },

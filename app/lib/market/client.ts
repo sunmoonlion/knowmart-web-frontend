@@ -262,8 +262,8 @@ export const attachOffer = (
   )
 
 // ---------- 成交、评价 ----------
-export const fetchTrades = (role: 'buyer' | 'seller') =>
-  get(itemsOf(tradeSchema), `/trades?role=${role}`)
+export const fetchTrades = (role: 'buyer' | 'seller', requestId?: string) =>
+  get(itemsOf(tradeSchema), '/trades' + query({ role, request_id: requestId }))
 export const reviewTrade = (
   csrfToken: string,
   tradeId: string,

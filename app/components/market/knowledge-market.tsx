@@ -7,8 +7,9 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { MARKET_CATEGORIES } from '@/lib/market/categories'
-import { buyListing, fetchKnowledge, fetchListing } from '@/lib/market/client'
+import { buyListing, fetchKnowledge, fetchListing, fetchTrades } from '@/lib/market/client'
 
+import { canShowReceipt, KnowledgeDelivery } from './knowledge-delivery'
 import { MarketShell } from './market-shell'
 import {
   Badge,
@@ -139,20 +140,57 @@ export function KnowledgeDetail({
     queryKey: ['market', 'listing', listingId] as const,
     queryFn: () => fetchListing(listingId),
   })
-  // 这一次购买的幂等键：没成功再点沿用它，后端接着做原来那一笔
+  // 本次购买只发一次。未收到回执时凭原号查交付。
   const [requestId] = useState(() => crypto.randomUUID())
   const buy = useMutation({
+    retry: false,
     mutationFn: () =>
       buyListing(csrfToken, listingId, {
         request_id: requestId,
         ...(demandId ? { demand_id: demandId } : {}),
       }),
   })
+  const lookup = useQuery({
+    queryKey: ['market', 'purchase', requestId],
+    enabled: false,
+    gcTime: 0,
+    retry: false,
+    queryFn: async () => {
+      const { items } = await fetchTrades('buyer', requestId)
+      const [trade] = items
+      return items.length === 1 &&
+        trade?.kind === 'knowledge' &&
+        trade.listing_ref === listingId &&
+        trade.role === 'buyer' &&
+        trade.demand_id === demandId
+        ? trade
+        : null
+    },
+  })
+  const receipt = canShowReceipt(lookup.error) ? lookup.data : null
   const item = listing.data
   return (
     <MarketShell account={account}>
       <div className="mx-auto w-full max-w-3xl space-y-6 px-6 py-8">
-        {listing.isPending ? (
+        {buy.isError ? (
+          <section className="space-y-3 rounded-xl border p-4 text-sm [overflow-wrap:anywhere]">
+            <p>{t('knowledge.requestNumber', { id: requestId })}</p>
+            {receipt ? (
+              <>
+                {receipt.status === 'failed' ? <p>{t('knowledge.failedOrder')}</p> : null}
+                <KnowledgeDelivery trade={receipt} stale={lookup.isError} />
+              </>
+            ) : (
+              <>
+                <p role="status">{t('knowledge.checkOrder')}</p>
+                <Problem error={lookup.error ?? (lookup.isPending ? buy.error : null)} />
+              </>
+            )}
+            <Button disabled={lookup.isFetching} onClick={() => void lookup.refetch()}>
+              {t('knowledge.lookup')}
+            </Button>
+          </section>
+        ) : listing.isPending ? (
           <p className="text-muted-foreground text-sm">{t('loading')}</p>
         ) : listing.isError || !item ? (
           <Problem error={listing.error} />
@@ -219,7 +257,6 @@ export function KnowledgeDetail({
                 <Button disabled={buy.isPending} onClick={() => buy.mutate()}>
                   {buy.isPending ? t('working') : t('knowledge.buyNow')}
                 </Button>
-                <Problem error={buy.error} />
               </section>
             )}
             <section className="space-y-2">

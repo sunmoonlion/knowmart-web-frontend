@@ -190,9 +190,16 @@ export const tradeSchema = z
     // v1 时买知识复制进的应用；user-data/v2 不分区，新成交为空，旧的留作历史
     target_app: z.enum(['knowbench', 'knowlab']).nullable(),
     granted: z.array(
-      z.object({ name: z.string().nullable(), item_id: z.string().nullable() }).loose(),
+      z.object({
+        name: z.string().nullable(),
+        item_id: z.string().nullable(),
+        version_no: z.number().int().positive().optional(),
+        holding_id: z.uuid().optional(),
+        access: z.enum(['available', 'unavailable', 'unconfirmed']).optional(),
+      }),
     ),
     demand_id: z.string().nullable(),
+    pending_files: z.array(z.string().nullable()).optional(),
     status: z.enum(['granting', 'done', 'failed']).optional(),
     // 没买成的原因：卖家那份没了（item_gone）、上架后不再出售（item_not_for_sale）
     failure: z.string().nullable().optional(),
